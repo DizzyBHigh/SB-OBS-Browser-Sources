@@ -1,0 +1,3508 @@
+<!--
+==============================================================================
+ 
+ PAID STREAMER.BOT EXTENSION - TAWMAE
+ Author: tawmae
+ Website: tawmae.xyz
+ Contact: support@tawmae.xyz
+ 
+ LICENCE & USAGE TERMS:
+ - You have received a non-exclusive, non-transferable licence to use this
+   extension for your own streams and projects.
+ - You are permitted to modify this code strictly for your own personal use.
+ - IMPORTANT: Any modifications made to this code will immediately VOID all
+   official support. If things break, re-import the actions from the website.
+ 
+ STRICTLY FORBIDDEN:
+ - You may NOT resell, rent out, or sub-license this digital content.
+ - You may NOT share this code, imports, or URLs publicly to circumvent
+   payment.
+ - You may NOT remove or alter this copyright notice or similar identifiers.
+ 
+ For the full Terms of Service, please visit: tawmae.xyz/tos
+ 
+==============================================================================
+-->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>tawmae.xyz - SLOT MACHINE - v.1.0.2</title>
+    <script src="https://cdn.jsdelivr.net/npm/@streamerbot/client/dist/streamerbot-client.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link
+      id="google-font"
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    />
+
+    <style>
+      :root {
+        --bg-main: #161616;
+        --bg-reel: #ffffff;
+        --border-grey: #000000;
+        --win-color: #008080;
+        --lose-color: #d65a4a;
+        --text-main: #000000;
+        --text-muted: #000000;
+        --font-main: "Poppins", sans-serif;
+        --glow-win: rgba(0, 128, 128, 0.5);
+        --glow-lose: rgba(214, 90, 74, 0.45);
+        --glow-win-surface: rgba(0, 128, 128, 0.5);
+        --glow-lose-surface: rgba(214, 90, 74, 0.45);
+        --win-surface-color: #008080;
+        --lose-surface-color: #d65a4a;
+        --window-bg: #ffffff;
+        --panel-bg: #ffffff;
+        --panel-border: #2b2f34;
+        --panel-divider: #51565c;
+        --reel-border: #000000;
+        --handle-shell-width: 120px;
+        --idle-prompt-highlight: #008080;
+        --surface-opacity: 1;
+        --surface-blur: 4px;
+
+        --glow-normal: rgba(128, 255, 128, 0.7);
+        --glow-rare: rgba(83, 83, 255, 0.7);
+        --glow-epic: rgba(255, 89, 255, 0.8);
+        --glow-legendary: rgba(255, 159, 64, 0.9);
+
+        --cell-size: 120px;
+        --img-size: 72px;
+        --reel-item-overlap: 1px;
+        --col-gap: 10px;
+        --cols: 4;
+        --rows: 3;
+
+        --anim-spin-duration: 1.2s;
+        --anim-col-stagger: 0.65s;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: transparent;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+        font-family: var(--font-main);
+        color: var(--text-main);
+      }
+
+      #slot-container {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        opacity: 0;
+        transform-origin: center center;
+      }
+
+      .machine-shell {
+        display: flex;
+        align-items: flex-start;
+      }
+
+      .slot-machine {
+        position: relative;
+        background: var(--bg-main);
+        border: 1px solid var(--border-grey);
+        border-radius: 0;
+        padding: 16px 22px 18px;
+        box-shadow:
+          0 20px 42px rgba(0, 0, 0, calc(0.5 * var(--surface-opacity))),
+          inset 0 1px 0 rgba(255, 255, 255, calc(0.18 * var(--surface-opacity)));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .slot-handle-wrap {
+        width: var(--handle-shell-width);
+        margin-left: 0px;
+        padding-top: 16px;
+        display: flex;
+        justify-content: flex-start;
+        pointer-events: none;
+      }
+
+      .slot-handle-svg {
+        width: 100%;
+        height: 428px;
+        overflow: visible;
+        filter: drop-shadow(
+          0 10px 18px rgba(0, 0, 0, calc(0.42 * var(--surface-opacity)))
+        );
+      }
+
+      .slot-handle-mount {
+        fill: var(--bg-main);
+        stroke: var(--border-grey);
+        stroke-width: 2;
+      }
+
+      .slot-handle-group {
+        transform-box: fill-box;
+        transform-origin: 50% 96%;
+      }
+
+      .slot-handle-arm {
+        fill: var(--panel-bg);
+        stroke: var(--border-grey);
+        stroke-width: 2;
+      }
+
+      .slot-handle-knob {
+        fill: var(--win-surface-color);
+        stroke: var(--border-grey);
+        stroke-width: 2;
+      }
+
+      .slot-handle-knob-core {
+        fill: rgba(255, 255, 255, calc(0.28 * var(--surface-opacity)));
+      }
+
+      .slot-machine::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px
+          rgba(255, 255, 255, calc(0.08 * var(--surface-opacity)));
+        pointer-events: none;
+      }
+
+      .slot-header {
+        width: 100%;
+        padding: 2px 0;
+      }
+
+      .info-bar {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        height: 56px;
+        border-radius: 0;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        box-shadow:
+          inset 0 0 0 1px
+            rgba(255, 255, 255, calc(0.04 * var(--surface-opacity))),
+          0 6px 12px rgba(0, 0, 0, calc(0.22 * var(--surface-opacity)));
+        backdrop-filter: blur(var(--surface-blur));
+        overflow: hidden;
+      }
+
+      .info-bar-content {
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        height: 100%;
+      }
+
+      .info-bar-prompt {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 18px;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: 0.02em;
+        color: var(--text-main);
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .info-bar-prompt-copy {
+        display: inline-block;
+        max-width: 100%;
+      }
+
+      .idle-prompt-highlight {
+        color: var(--idle-prompt-highlight);
+      }
+
+      .info-section {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        min-width: 0;
+        position: relative;
+      }
+
+      .info-section--left {
+        justify-content: flex-start;
+        gap: 6px;
+      }
+      .info-section--mid {
+        justify-content: center;
+      }
+      .info-section--right {
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .info-bar-divider {
+        width: 1px;
+        margin: 10px 0;
+        background: var(--panel-divider);
+        flex-shrink: 0;
+      }
+
+      .player-chip-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 0;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+
+      .player-chip-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .chip-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .info-section--left .chip-copy {
+        flex: 1;
+      }
+
+      .chip-label {
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        display: block;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .player-chip-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main);
+        display: block;
+        width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .value-chip-amount {
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.05em;
+        color: var(--text-main);
+        display: block;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: color 0.3s;
+      }
+
+      .result-region {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        min-width: 0;
+        padding: 0 12px;
+      }
+
+      .result-idle {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        display: block;
+        flex: 1;
+        min-width: 0;
+        text-align: right;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: opacity 0.2s;
+      }
+
+      .result-chip {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0 12px;
+        gap: 2px;
+        opacity: 0;
+        pointer-events: none;
+        text-align: right;
+      }
+
+      .result-chip-value-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 7px;
+        flex-wrap: nowrap;
+        width: 100%;
+        min-width: 0;
+      }
+
+      .result-chip-label {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        line-height: 1.08;
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .result-chip-amount {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.08;
+        display: block;
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        text-align: right;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+
+      .result-chip-mult {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        transition:
+          background 0.4s,
+          box-shadow 0.4s,
+          opacity 0.6s;
+      }
+
+      .status-dot.disconnected {
+        background: var(--lose-color);
+        box-shadow: 0 0 8px var(--glow-lose);
+        opacity: 1;
+      }
+
+      .status-dot.warning {
+        background: #f39c12;
+        box-shadow: 0 0 8px rgba(243, 156, 18, 0.5);
+        opacity: 1;
+      }
+
+      .status-dot.connected {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .reels-wrapper {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        gap: var(--col-gap);
+      }
+
+      .payline-overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 8;
+        overflow: visible;
+      }
+
+      .payline-overlay polyline {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .payline-overlay .payline-shadow {
+        stroke-width: 9px;
+        opacity: 0;
+        stroke: rgba(0, 0, 0, 0.92);
+        filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.95));
+      }
+
+      .payline-overlay .payline-contrast {
+        stroke-width: 5.5px;
+        opacity: 0;
+        stroke: rgba(255, 255, 255, 0.96);
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
+      }
+
+      .payline-overlay .payline-core {
+        stroke-width: 3.2px;
+        opacity: 0;
+        filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.75))
+          drop-shadow(0 0 7px rgba(255, 255, 255, 0.4));
+        paint-order: stroke;
+      }
+
+      .reel-column {
+        position: relative;
+        width: var(--cell-size);
+        display: flex;
+        flex-direction: column;
+        border-radius: 0;
+        overflow: hidden;
+        background: var(--window-bg);
+        border: 1px solid var(--reel-border);
+        box-shadow:
+          -2px 2px 3px rgba(0, 0, 0, calc(0.24 * var(--surface-opacity))),
+          inset 0 0 0 1px
+            rgba(255, 255, 255, calc(0.03 * var(--surface-opacity))),
+          inset 0 0 8px rgba(0, 0, 0, calc(0.18 * var(--surface-opacity)));
+      }
+
+      .reel-column::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 0, calc(0.18 * var(--surface-opacity))) 0%,
+          rgba(0, 0, 0, calc(0.04 * var(--surface-opacity))) 18%,
+          rgba(0, 0, 0, calc(0.04 * var(--surface-opacity))) 82%,
+          rgba(0, 0, 0, calc(0.18 * var(--surface-opacity))) 100%
+        );
+      }
+
+      .reel-column::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, calc(0.02 * var(--surface-opacity))) 0%,
+          rgba(255, 255, 255, 0) 24%,
+          rgba(0, 0, 0, 0) 76%,
+          rgba(0, 0, 0, calc(0.08 * var(--surface-opacity))) 100%
+        );
+      }
+
+      .reel-column.col-win {
+        box-shadow:
+          -2px 2px 3px rgba(0, 0, 0, 0.32),
+          inset 0 0 0 2px rgba(255, 215, 0, 0.6),
+          0 0 20px rgba(255, 215, 0, 0.35);
+        transition: box-shadow 0.2s;
+      }
+
+      .reel {
+        width: var(--cell-size);
+        height: var(--cell-size);
+        overflow: hidden;
+        position: relative;
+        contain: layout paint;
+        flex-shrink: 0;
+        background: var(--bg-reel);
+      }
+
+      .reel-strip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        will-change: transform;
+        transform: translate3d(0, 0, 0);
+        backface-visibility: hidden;
+        transform-style: preserve-3d;
+      }
+
+      .reel-item {
+        width: var(--cell-size);
+        height: calc(var(--cell-size) + var(--reel-item-overlap));
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-shrink: 0;
+        position: relative;
+      }
+
+      .reel-item + .reel-item {
+        margin-top: calc(var(--reel-item-overlap) * -1);
+      }
+
+      .reel-item img {
+        width: var(--img-size);
+        height: var(--img-size);
+        object-fit: contain;
+        image-rendering: auto;
+        transform: translateZ(0);
+        transition:
+          transform 0.15s ease,
+          filter 0.15s ease;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+      }
+
+      #slot-container.compact-design .slot-machine {
+        padding: 4px;
+        gap: 4px;
+        box-shadow: 0 10px 22px
+          rgba(0, 0, 0, calc(0.34 * var(--surface-opacity)));
+      }
+
+      #slot-container.compact-design .slot-header,
+      #slot-container.compact-design .slot-handle-wrap,
+      #slot-container.compact-design .result-popup {
+        display: none;
+      }
+
+      #slot-container.compact-design .reels-wrapper {
+        gap: var(--col-gap);
+      }
+
+      #slot-container.compact-design .reel-column {
+        box-shadow:
+          inset 0 0 0 1px
+            rgba(255, 255, 255, calc(0.03 * var(--surface-opacity))),
+          0 2px 6px rgba(0, 0, 0, calc(0.18 * var(--surface-opacity)));
+      }
+
+      #slot-container.compact-design .reel-column::before,
+      #slot-container.compact-design .reel-column::after {
+        display: none;
+      }
+
+      #slot-container.compact-design .reel-item img {
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+      }
+
+      .reel.spinning .reel-strip {
+        filter: blur(0.6px);
+      }
+
+      .rarity-badge {
+        display: none !important;
+      }
+
+      @keyframes near-miss-pulse {
+        0% {
+          opacity: 1;
+        }
+        25% {
+          opacity: 0.45;
+        }
+        50% {
+          opacity: 1;
+        }
+        75% {
+          opacity: 0.6;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      .reel-column.near-miss {
+        animation: near-miss-pulse 480ms ease-in-out;
+      }
+
+      .jackpot-flash {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 20;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(255, 215, 0, 0.35) 0%,
+          transparent 70%
+        );
+      }
+
+      @keyframes jackpot-pulse {
+        0% {
+          opacity: 0;
+        }
+        20% {
+          opacity: 1;
+        }
+        45% {
+          opacity: 0.3;
+        }
+        65% {
+          opacity: 0.9;
+        }
+        85% {
+          opacity: 0.2;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+
+      .jackpot-flash.firing {
+        animation: jackpot-pulse 1.2s ease forwards;
+      }
+
+      .status-footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: calc(100% - var(--handle-shell-width));
+        margin-right: var(--handle-shell-width);
+        max-height: 0;
+        margin-top: 0;
+        padding: 0 14px;
+        border-radius: 0;
+        background: var(--panel-bg);
+        border: 0 solid var(--panel-border);
+        box-shadow:
+          inset 0 0 0 1px
+            rgba(255, 255, 255, calc(0.04 * var(--surface-opacity))),
+          0 6px 12px rgba(0, 0, 0, calc(0.2 * var(--surface-opacity)));
+        opacity: 0;
+        transform: translateY(-8px);
+        overflow: hidden;
+        pointer-events: none;
+        transition:
+          opacity 0.24s ease,
+          transform 0.24s ease,
+          max-height 0.24s ease,
+          margin-top 0.24s ease,
+          padding 0.24s ease,
+          border-width 0.24s ease;
+      }
+
+      .status-footer.visible {
+        max-height: 48px;
+        margin-top: 10px;
+        padding: 10px 14px;
+        border-width: 1px;
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .status-footer-text {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--text-main);
+      }
+
+      .result-popup {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 20px;
+        margin-top: 0;
+        border-radius: 14px;
+        border: 2px solid var(--border-grey);
+        background:
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, calc(0.06 * var(--surface-opacity))),
+            rgba(255, 255, 255, 0) 40%
+          ),
+          rgba(18, 19, 22, calc(0.92 * var(--surface-opacity)));
+        box-shadow:
+          0 8px 28px rgba(0, 0, 0, calc(0.55 * var(--surface-opacity))),
+          inset 0 1px 0 rgba(255, 255, 255, calc(0.06 * var(--surface-opacity)));
+        opacity: 0;
+        pointer-events: none;
+        white-space: nowrap;
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translate(-50%, 10px);
+        backdrop-filter: blur(var(--surface-blur));
+        overflow: hidden;
+      }
+
+      .result-popup::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 20px;
+        right: 20px;
+        height: 2px;
+        border-radius: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--border-grey),
+          transparent
+        );
+      }
+
+      .result-popup.win {
+        border-color: var(--win-surface-color);
+        box-shadow:
+          0 8px 28px rgba(0, 0, 0, calc(0.55 * var(--surface-opacity))),
+          0 0 28px var(--glow-win-surface),
+          inset 0 1px 0 rgba(255, 215, 0, calc(0.12 * var(--surface-opacity)));
+      }
+
+      .result-popup.win::before {
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--win-surface-color),
+          transparent
+        );
+      }
+
+      .result-popup.legendary-win {
+        border-color: rgba(255, 215, 0, calc(1 * var(--surface-opacity)));
+        box-shadow:
+          0 8px 28px rgba(0, 0, 0, calc(0.55 * var(--surface-opacity))),
+          0 0 40px rgba(255, 215, 0, calc(0.7 * var(--surface-opacity))),
+          0 0 80px rgba(255, 215, 0, calc(0.3 * var(--surface-opacity))),
+          inset 0 1px 0 rgba(255, 215, 0, calc(0.2 * var(--surface-opacity)));
+      }
+
+      .result-popup.lose {
+        border-color: var(--lose-surface-color);
+        box-shadow:
+          0 8px 28px rgba(0, 0, 0, calc(0.55 * var(--surface-opacity))),
+          0 0 20px var(--glow-lose-surface),
+          inset 0 1px 0 rgba(214, 90, 74, calc(0.1 * var(--surface-opacity)));
+      }
+
+      .result-popup.lose::before {
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--lose-surface-color),
+          transparent
+        );
+      }
+
+      .result-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 8px;
+        overflow: hidden;
+        flex-shrink: 0;
+        border: 2px solid
+          rgba(255, 255, 255, calc(0.12 * var(--surface-opacity)));
+        box-shadow: 0 2px 8px rgba(0, 0, 0, calc(0.4 * var(--surface-opacity)));
+      }
+
+      .result-popup.win .result-avatar {
+        border-color: var(--win-surface-color);
+      }
+      .result-popup.lose .result-avatar {
+        border-color: var(--lose-surface-color);
+      }
+      .result-popup.legendary-win .result-avatar {
+        border-color: rgba(255, 215, 0, calc(1 * var(--surface-opacity)));
+        box-shadow: 0 0 12px
+          rgba(255, 215, 0, calc(0.6 * var(--surface-opacity)));
+      }
+
+      .result-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .result-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .result-user {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-main);
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 200px;
+      }
+
+      .result-text {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      .result-popup.win .result-text {
+        color: var(--win-color);
+        text-shadow: 0 0 10px var(--glow-win);
+      }
+
+      .result-popup.legendary-win .result-text {
+        color: #ffd700;
+        text-shadow: 0 0 14px rgba(255, 215, 0, 0.8);
+      }
+
+      .result-popup.lose .result-text {
+        color: var(--lose-color);
+        text-shadow: 0 0 8px var(--glow-lose);
+      }
+
+      .result-payout {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        margin-top: 1px;
+      }
+
+      .result-popup.win .result-payout {
+        color: var(--win-color);
+        text-shadow: 0 0 10px var(--glow-win);
+      }
+
+      .result-popup.legendary-win .result-payout {
+        color: #ffd700;
+        text-shadow: 0 0 16px rgba(255, 215, 0, 0.9);
+      }
+
+      .result-popup.lose .result-payout {
+        color: rgba(242, 243, 244, 0.4);
+        font-size: 15px;
+        text-shadow: none;
+      }
+
+      .queue-badge {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        background: var(--lose-color);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        transform: scale(0.6);
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+        pointer-events: none;
+        z-index: 30;
+      }
+
+      .queue-badge.visible {
+        opacity: 1;
+        transform: scale(1);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="slot-container">
+      <div class="machine-shell" id="machine-shell">
+        <div class="slot-machine" id="slot-machine">
+          <!----------------------------------------------->
+          <div class="jackpot-flash" id="jackpot-flash"></div>
+          <!----------------------------------------------->
+          <div class="queue-badge" id="queue-badge">0</div>
+          <!----------------------------------------------->
+          <div class="slot-header">
+            <div class="info-bar" id="info-bar">
+              <div class="info-bar-prompt" id="info-bar-prompt">
+                <span class="info-bar-prompt-copy"
+                  >Type {!spin [Wager]} to gamba!</span
+                >
+              </div>
+              <div class="info-bar-content" id="info-bar-content">
+                <div class="info-section info-section--left" id="player-chip">
+                  <div class="player-chip-avatar">
+                    <img
+                      src="https://tawmae.xyz/assets/general/toast-logo-circle.png"
+                      alt=""
+                      id="player-chip-avatar-img"
+                    />
+                  </div>
+                  <div class="chip-copy">
+                    <span class="chip-label" id="player-label">Player</span>
+                    <span class="player-chip-name" id="player-chip-name"
+                      >-</span
+                    >
+                  </div>
+                </div>
+                <!----------------------------------------------->
+                <div class="info-bar-divider"></div>
+                <!----------------------------------------------->
+                <div class="info-section info-section--mid" id="value-chip">
+                  <div class="chip-copy" style="align-items: center">
+                    <span class="chip-label" id="wager-label">Wager</span>
+                    <span class="value-chip-amount" id="value-chip-amount"
+                      >-</span
+                    >
+                  </div>
+                </div>
+                <!----------------------------------------------->
+                <div class="info-bar-divider"></div>
+                <!----------------------------------------------->
+                <div class="result-region" id="result-region">
+                  <div class="status-dot disconnected" id="status-dot"></div>
+                  <span class="result-idle" id="result-idle">-</span>
+                  <div class="result-chip" id="result-chip">
+                    <span class="result-chip-label" id="result-chip-label"
+                      >Result</span
+                    >
+                    <div class="result-chip-value-row">
+                      <span class="result-chip-amount" id="result-chip-amount"
+                        >+0</span
+                      >
+                      <span
+                        class="result-chip-mult"
+                        id="result-chip-mult"
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!----------------------------------------------->
+          <div style="position: relative">
+            <div class="reels-wrapper" id="reels-wrapper"></div>
+            <svg
+              class="payline-overlay"
+              id="payline-overlay"
+              aria-hidden="true"
+            ></svg>
+          </div>
+        </div>
+        <!----------------------------------------------->
+        <div class="slot-handle-wrap" aria-hidden="true">
+          <svg
+            class="slot-handle-svg"
+            viewBox="470 220 60 120"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              class="slot-handle-mount"
+              x="470"
+              y="264"
+              width="18"
+              height="58"
+            ></rect>
+            <g class="slot-handle-group" id="slot-handle-group">
+              <circle
+                class="slot-handle-knob"
+                cx="495"
+                cy="232"
+                r="12"
+              ></circle>
+              <circle
+                class="slot-handle-knob-core"
+                cx="490"
+                cy="227"
+                r="4"
+              ></circle>
+              <path
+                class="slot-handle-arm"
+                d="M504.91,232.06A9,9,0,0,0,496,223h-1a8.65,8.65,0,0,0-6.35,2.71,8.36,8.36,0,0,0-2.71,6.37v48.82a8.19,8.19,0,0,0,2.71,6.22,9.06,9.06,0,0,0,3.81,2.39v22.27H478.33v6.85h14.8q6.2,0,6.2-6.22V289.16a9,9,0,0,0,3-2.06,8.42,8.42,0,0,0,2.56-6.22V232.06Z"
+              ></path>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <!----------------------------------------------->
+      <div class="status-footer" id="status-footer">
+        <div class="status-dot disconnected" id="status-footer-dot"></div>
+        <span class="status-footer-text" id="status-footer-text"></span>
+      </div>
+      <!----------------------------------------------->
+      <div class="result-popup" id="result-popup">
+        <div class="result-avatar">
+          <img src="" alt="" id="result-avatar-img" />
+        </div>
+        <div class="result-info">
+          <span class="result-user" id="result-user"></span>
+          <span class="result-text" id="result-text"></span>
+          <span class="result-payout" id="result-payout"></span>
+        </div>
+      </div>
+    </div>
+    <!----------------------------------------------->
+    <script>
+      // =============================================
+      const urlParamsRaw = new URLSearchParams(location.search);
+      const urlParams = {};
+      for (const [k, v] of urlParamsRaw.entries())
+        urlParams[k.toLowerCase()] = v;
+      const address = urlParams["address"] || "127.0.0.1";
+      const port = parseInt(urlParams["port"] || "8080", 10);
+      const password = urlParams["password"] || undefined;
+      // =============================================
+      const SETTINGS_VAR = "tawmae_Settings_SLOT MACHINE";
+      // =============================================
+      const HANDLER_ACTION_ID = "b04dbeb1-869d-4e87-9e95-e53ec02d67da";
+      // =============================================
+      const CELL_SIZE = 120;
+      const REEL_ITEM_COUNT = 26;
+      const REEL_FINAL_OFFSET = 22;
+      const REEL_STOP_EASING = "cubic-bezier(0.38,-0.01,0.58,1.08)";
+      const REEL_LOCK_TIME = 270;
+      const RESULT_DISPLAY_MS_BASE = 4500;
+      const SETTINGS_MAX_RETRY = 5;
+      const SETTINGS_RETRY_MS = 4000;
+      const OVERLAY_FADE_IN_MS = 0.42;
+      const OVERLAY_FADE_OUT_MS = 0.32;
+      const HANDLE_PULL_LEAD_MS = 220;
+      const LOCKED_IN_SOUND_LEAD_MS = 400;
+      const PLAYER_PLACEHOLDER =
+        "https://tawmae.xyz/assets/general/toast-logo-circle.png";
+      const NEAR_MISS_THRESHOLD = 1;
+      const VIEWPORT_PADDING = 24;
+      const SOUND_URLS = {
+        lose: "https://tawmae.xyz/sounds/lose.mp3",
+        winNormal: "https://tawmae.xyz/sounds/win-1.mp3",
+        winRare: "https://tawmae.xyz/sounds/win-2.mp3",
+        winEpic: "https://tawmae.xyz/sounds/win-3.mp3",
+        winLegendary: "https://tawmae.xyz/sounds/win-4.mp3",
+        winJackpot: "https://tawmae.xyz/sounds/win-5.mp3",
+        spinLoop: "https://tawmae.xyz/sounds/spinning_loop.mp3",
+        lockedIn: "https://tawmae.xyz/sounds/locked_in.mp3",
+      };
+      const SOUND_VOLUMES = {
+        lose: 0.3,
+        winNormal: 0.3,
+        winRare: 0.3,
+        winEpic: 0.3,
+        winLegendary: 0.3,
+        winJackpot: 0.3,
+        spinLoop: 0.1,
+        lockedIn: 0.4,
+      };
+      // =============================================
+      let COLS = 4,
+        ROWS = 3;
+      let emotes = [];
+      let isSpinning = false;
+      let isConnected = false;
+      let connectedOnce = false;
+      let settingsLoaded = false;
+      let widgetInit = false;
+      let spinRunId = 0;
+      let spinTimeouts = [];
+      let isPreparingSpin = false;
+      let autoHideWhenIdle = false;
+      let soundsEnabled = true;
+      let pendingSpins = [];
+      let currentUserId = null;
+      let currentPlatform = "twitch";
+      let compactDesign = false;
+      let pendingSettingsRaw = null;
+      // =============================================
+      let easyModeEnabled = false;
+      let easyModeStrength = 50;
+      let sequentialColumns = true;
+      let animSpeedFactor = 1.0;
+      // =============================================
+      let rarityWeights = { Normal: 60, Rare: 25, Epic: 12, Legendary: 3 };
+      let rarityPayouts = {
+        Normal: 2.0,
+        Rare: 5.0,
+        Epic: 15.0,
+        Legendary: 50.0,
+      };
+      // =============================================
+      let paylineConfig = {
+        horizontalRows: true,
+        diagonals: true,
+        multipliers: [0, 1.0, 2.5, 5.0, 10.0],
+        jackpot: 100.0,
+      };
+      // =============================================
+      const overlayTextDefaults = {
+        empty: "-",
+        idlePrompt: "Type {!spin [Wager]} to gamba!",
+        playerLabel: "Player",
+        wagerLabel: "Wager",
+        resultDefaultLabel: "Result",
+        lineLabel: "Lines",
+        rarityNormal: "Normal",
+        rarityRare: "Rare",
+        rarityEpic: "Epic",
+        rarityLegendary: "Legendary",
+        resultWinSingle: "Win",
+        resultWinMulti: "Win",
+        resultLose: "No Luck",
+        resultWinAmount: "+%amount% %pointsName%",
+        resultLoseAmount: "-%amount% %pointsName%",
+        resultMultiplier: "x%multiplier%",
+        disconnected: "Not connected to Streamer.bot.",
+        setupNeeded:
+          "Open the Settings UI and save to initialize the slot machine.",
+      };
+      // =============================================
+      const overlayText = { ...overlayTextDefaults };
+      // =============================================
+      let rarityGlow = {
+        Normal: "rgba(128,255,128,0.7)",
+        Rare: "rgba(83,83,255,0.7)",
+        Epic: "rgba(255,89,255,0.8)",
+        Legendary: "rgba(255,159,64,0.9)",
+      };
+      // =============================================
+      let rarityStroke = {
+        Normal: "#80FF80",
+        Rare: "#5353FF",
+        Epic: "#FF59FF",
+        Legendary: "#FF9F40",
+      };
+      // =============================================
+      let reelCols = [];
+      let reelGrid = [];
+      let idlePromptVisible = false;
+      let soundPreloadPromise = null;
+      let spinLoopAudio = null;
+      // =============================================
+      const soundCache = new Map();
+      const activeSoundPlayers = new Set();
+      // =============================================
+      const container = document.getElementById("slot-container");
+      const infoBar = document.getElementById("info-bar");
+      const infoBarContent = document.getElementById("info-bar-content");
+      const infoBarPrompt = document.getElementById("info-bar-prompt");
+      const machineShell = document.getElementById("machine-shell");
+      const slotMachine = document.getElementById("slot-machine");
+      const slotHandleGroup = document.getElementById("slot-handle-group");
+      const playerChip = document.getElementById("player-chip");
+      const playerLabel = document.getElementById("player-label");
+      const playerAvatarImg = document.getElementById("player-chip-avatar-img");
+      const playerChipName = document.getElementById("player-chip-name");
+      const valueChip = document.getElementById("value-chip");
+      const wagerLabel = document.getElementById("wager-label");
+      const valueChipAmount = document.getElementById("value-chip-amount");
+      const resultRegion = document.getElementById("result-region");
+      const resultIdle = document.getElementById("result-idle");
+      const statusDot = document.getElementById("status-dot");
+      const statusFooter = document.getElementById("status-footer");
+      const statusFooterDot = document.getElementById("status-footer-dot");
+      const statusFooterText = document.getElementById("status-footer-text");
+      const reelsWrapper = document.getElementById("reels-wrapper");
+      const paylineOverlay = document.getElementById("payline-overlay");
+      // =============================================
+      const resultChip = document.getElementById("result-chip");
+      const resultChipLabel = document.getElementById("result-chip-label");
+      const resultChipAmount = document.getElementById("result-chip-amount");
+      const resultChipMult = document.getElementById("result-chip-mult");
+      // =============================================
+      const popup = document.getElementById("result-popup");
+      const jackpotFlash = document.getElementById("jackpot-flash");
+      const queueBadge = document.getElementById("queue-badge");
+      const googleFontLink = document.getElementById("google-font");
+      // =============================================
+      const GOOGLE_FONTS = new Set([
+        "Poppins",
+        "Inter",
+        "Roboto",
+        "Open Sans",
+        "Lato",
+        "Montserrat",
+        "Raleway",
+        "Oswald",
+        "Nunito",
+        "Work Sans",
+        "Noto Sans",
+        "DM Sans",
+        "Rubik",
+        "Manrope",
+        "Kanit",
+        "Mulish",
+        "Barlow",
+        "Barlow Condensed",
+        "Ubuntu",
+        "Figtree",
+        "Plus Jakarta Sans",
+        "Urbanist",
+        "Heebo",
+        "Titillium Web",
+        "Archivo",
+        "Exo 2",
+        "Quicksand",
+        "Josefin Sans",
+        "Fjalla One",
+        "Teko",
+        "Anton",
+        "Bebas Neue",
+        "Saira",
+        "Overpass",
+        "Comfortaa",
+        "Pacifico",
+        "Inconsolata",
+        "Merriweather",
+        "Playfair Display",
+        "Libre Baskerville",
+        "Lora",
+        "Merriweather Sans",
+        "IBM Plex Sans",
+        "IBM Plex Serif",
+        "PT Sans",
+        "PT Serif",
+        "Arimo",
+        "Source Sans Pro",
+        "Nunito Sans",
+        "Prompt",
+      ]);
+      // =============================================
+      const root = document.documentElement;
+      let applyViewportScale = () => {};
+      let viewportScaleQueued = false;
+      let infoBarTextFitQueued = false;
+      // =============================================
+      function queueViewportScale() {
+        if (viewportScaleQueued) return;
+        viewportScaleQueued = true;
+        requestAnimationFrame(() => {
+          viewportScaleQueued = false;
+          applyViewportScale();
+        });
+      }
+      // =============================================
+      function getInnerWidth(node) {
+        if (!node) return 0;
+        const styles = getComputedStyle(node);
+        const paddingLeft = parseFloat(styles.paddingLeft) || 0;
+        const paddingRight = parseFloat(styles.paddingRight) || 0;
+        return Math.max(0, node.clientWidth - paddingLeft - paddingRight);
+      }
+      // =============================================
+      function fitTextToWidth(node, minPx, widthSource) {
+        if (!node) return;
+        const computed = getComputedStyle(node);
+        const basePx =
+          Number(node.dataset.baseFontSize || "") ||
+          parseFloat(computed.fontSize) ||
+          minPx;
+        if (!node.dataset.baseFontSize)
+          node.dataset.baseFontSize = String(basePx);
+        node.style.fontSize = `${basePx}px`;
+        if (computed.display === "none") return;
+        const text = node.textContent || "";
+        if (!text.trim()) return;
+        const availableWidth = Math.max(
+          0,
+          widthSource ? widthSource() : node.clientWidth,
+        );
+        if (!availableWidth) return;
+        const contentWidth = node.scrollWidth;
+        if (!contentWidth) return;
+        const nextPx = Math.max(
+          minPx,
+          Math.min(basePx, (basePx * availableWidth) / contentWidth),
+        );
+        node.style.fontSize = `${Math.round(nextPx * 100) / 100}px`;
+      }
+      // =============================================
+      function fitInfoBarText() {
+        fitTextToWidth(infoBarPrompt, 9, () => getInnerWidth(infoBar));
+        fitTextToWidth(playerLabel, 7, () =>
+          getInnerWidth(playerLabel.parentElement),
+        );
+        fitTextToWidth(playerChipName, 9, () =>
+          getInnerWidth(playerChipName.parentElement),
+        );
+        fitTextToWidth(wagerLabel, 7, () => getInnerWidth(valueChip));
+        fitTextToWidth(valueChipAmount, 12, () => getInnerWidth(valueChip));
+        fitTextToWidth(resultIdle, 8, () => resultIdle.clientWidth);
+        fitTextToWidth(resultChipLabel, 6, () => getInnerWidth(resultChip));
+        fitTextToWidth(resultChipAmount, 8, () => getInnerWidth(resultChip));
+      }
+      // =============================================
+      function queueInfoBarTextFit() {
+        if (infoBarTextFitQueued) return;
+        infoBarTextFitQueued = true;
+        requestAnimationFrame(() => {
+          infoBarTextFitQueued = false;
+          fitInfoBarText();
+        });
+      }
+      // =============================================
+      function animateHeaderSwap(outTargets, updateFn, inTargets = outTargets) {
+        if (compactDesign) {
+          if (typeof updateFn === "function") updateFn();
+          queueInfoBarTextFit();
+          return Promise.resolve();
+        }
+
+        const outgoing = (outTargets || []).filter(Boolean);
+        const incoming = (inTargets || []).filter(Boolean);
+        const allTargets = [...new Set([...outgoing, ...incoming])];
+
+        return new Promise((resolve) => {
+          let resolved = false;
+          const safeResolve = () => {
+            if (resolved) return;
+            resolved = true;
+            resolve();
+          };
+
+          const runUpdate = () => {
+            if (typeof updateFn === "function") {
+              try {
+                updateFn();
+              } catch (e) {}
+            }
+            queueInfoBarTextFit();
+          };
+
+          const finishSwap = () => {
+            runUpdate();
+
+            if (!incoming.length) {
+              safeResolve();
+              return;
+            }
+
+            gsap.set(incoming, { opacity: 0, y: 8 });
+            gsap.to(incoming, {
+              opacity: 1,
+              y: 0,
+              duration: 0.26,
+              ease: "power2.out",
+              onComplete: safeResolve,
+              onInterrupt: safeResolve,
+            });
+          };
+
+          if (!allTargets.length) {
+            finishSwap();
+            return;
+          }
+
+          gsap.killTweensOf(allTargets);
+
+          if (!outgoing.length) {
+            finishSwap();
+            return;
+          }
+
+          gsap.to(outgoing, {
+            opacity: 0,
+            y: -8,
+            duration: 0.16,
+            ease: "power1.in",
+            onComplete: finishSwap,
+            onInterrupt: () => {
+              runUpdate();
+              safeResolve();
+            },
+          });
+        });
+      }
+      // =============================================
+      function waitForAudioReady(audio) {
+        return new Promise((resolve) => {
+          let resolved = false;
+          const finish = () => {
+            if (resolved) return;
+            resolved = true;
+            resolve(audio);
+          };
+          audio.addEventListener("canplaythrough", finish, { once: true });
+          audio.addEventListener("loadeddata", finish, { once: true });
+          audio.addEventListener("error", finish, { once: true });
+          audio.load();
+        });
+      }
+      // =============================================
+      function getSoundVolume(name) {
+        return SOUND_VOLUMES[name] ?? 0.5;
+      }
+      // =============================================
+      function getWinSoundName(topRarity, isJackpot) {
+        if (isJackpot) return "winJackpot";
+        switch (topRarity) {
+          case "Rare":
+            return "winRare";
+          case "Epic":
+            return "winEpic";
+          case "Legendary":
+            return "winLegendary";
+          default:
+            return "winNormal";
+        }
+      }
+      // =============================================
+      async function primeSound(name) {
+        if (soundCache.has(name)) return soundCache.get(name);
+
+        const sourceUrl = SOUND_URLS[name];
+        const entry = {
+          name,
+          sourceUrl,
+          audioUrl: sourceUrl,
+          ready: Promise.resolve(),
+        };
+
+        entry.ready = fetch(sourceUrl, { cache: "force-cache" })
+          .then((res) => {
+            if (!res.ok) throw new Error(`Sound fetch failed for ${name}`);
+            return res.blob();
+          })
+          .then((blob) => {
+            entry.audioUrl = URL.createObjectURL(blob);
+            entry.baseAudio = new Audio(entry.audioUrl);
+            entry.baseAudio.preload = "auto";
+            entry.baseAudio.volume = getSoundVolume(name);
+            return waitForAudioReady(entry.baseAudio);
+          })
+          .catch(() => {
+            entry.audioUrl = sourceUrl;
+            entry.baseAudio = new Audio(entry.audioUrl);
+            entry.baseAudio.preload = "auto";
+            entry.baseAudio.volume = getSoundVolume(name);
+            return waitForAudioReady(entry.baseAudio).catch(
+              () => entry.baseAudio,
+            );
+          });
+
+        soundCache.set(name, entry);
+        return entry;
+      }
+      // =============================================
+      function preloadSounds() {
+        if (soundPreloadPromise) return soundPreloadPromise;
+        soundPreloadPromise = Promise.all(
+          Object.keys(SOUND_URLS).map((name) =>
+            primeSound(name)
+              .then((entry) => entry.ready)
+              .catch(() => null),
+          ),
+        );
+        return soundPreloadPromise;
+      }
+      // =============================================
+      async function playSound(name) {
+        if (!soundsEnabled) return;
+        const entry = await primeSound(name);
+        await entry.ready.catch(() => null);
+        if (!soundsEnabled) return;
+        const audio = new Audio(entry.audioUrl);
+        audio.preload = "auto";
+        audio.volume = getSoundVolume(name);
+        activeSoundPlayers.add(audio);
+        const cleanup = () => activeSoundPlayers.delete(audio);
+        audio.addEventListener("ended", cleanup, { once: true });
+        audio.addEventListener("error", cleanup, { once: true });
+        const playPromise = audio.play();
+        if (playPromise?.catch) playPromise.catch(cleanup);
+      }
+      // =============================================
+      async function startSpinLoopSound(runId) {
+        if (!soundsEnabled) return;
+        const entry = await primeSound("spinLoop");
+        await entry.ready.catch(() => null);
+        if (!soundsEnabled || runId !== spinRunId || !isSpinning) return;
+        if (!spinLoopAudio || spinLoopAudio.src !== entry.audioUrl) {
+          spinLoopAudio = new Audio(entry.audioUrl);
+          spinLoopAudio.preload = "auto";
+        }
+        spinLoopAudio.loop = true;
+        spinLoopAudio.volume = getSoundVolume("spinLoop");
+        try {
+          spinLoopAudio.currentTime = 0;
+        } catch {}
+        const playPromise = spinLoopAudio.play();
+        if (playPromise?.catch) playPromise.catch(() => {});
+      }
+      // =============================================
+      function stopSpinLoopSound() {
+        if (!spinLoopAudio) return;
+        spinLoopAudio.pause();
+        try {
+          spinLoopAudio.currentTime = 0;
+        } catch {}
+      }
+      // =============================================
+      function stopAllSounds() {
+        stopSpinLoopSound();
+        for (const audio of activeSoundPlayers) {
+          audio.pause();
+          try {
+            audio.currentTime = 0;
+          } catch {}
+        }
+        activeSoundPlayers.clear();
+      }
+      // =============================================
+      function textSetting(value, fallback) {
+        return typeof value === "string" && value.length > 0 ? value : fallback;
+      }
+      // =============================================
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      // =============================================
+      function buildIdlePromptHtml(value) {
+        const text = String(value ?? "");
+        let html = "";
+        let index = 0;
+
+        while (index < text.length) {
+          const open = text.indexOf("{", index);
+          if (open === -1) {
+            html += escapeHtml(text.slice(index));
+            break;
+          }
+
+          const close = text.indexOf("}", open + 1);
+          if (close === -1) {
+            html += escapeHtml(text.slice(index));
+            break;
+          }
+
+          html += escapeHtml(text.slice(index, open));
+          html += `<span class="idle-prompt-highlight">${escapeHtml(text.slice(open + 1, close))}</span>`;
+          index = close + 1;
+        }
+
+        return html;
+      }
+      // =============================================
+      function setIdlePromptText(value) {
+        infoBarPrompt.innerHTML = `<span class="info-bar-prompt-copy">${buildIdlePromptHtml(value)}</span>`;
+      }
+      // =============================================
+      function normalizeRaritySelection(value) {
+        const raw = String(value || "")
+          .trim()
+          .toLowerCase();
+        switch (raw) {
+          case "rare":
+            return "Rare";
+          case "epic":
+            return "Epic";
+          case "legendary":
+            return "Legendary";
+          default:
+            return "Normal";
+        }
+      }
+      // =============================================
+      function normalizeEmoteEntry(entry) {
+        const imageUrl =
+          typeof entry?.imageUrl === "string" ? entry.imageUrl.trim() : "";
+        if (!imageUrl) return null;
+        return {
+          name: typeof entry?.name === "string" ? entry.name : "",
+          imageUrl,
+          isCustomUrl:
+            entry?.isCustomUrl === true || entry?.isCustomUrl === "True",
+          selection: normalizeRaritySelection(entry?.selection),
+        };
+      }
+      // =============================================
+      function normalizeEmoteList(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(normalizeEmoteEntry).filter(Boolean);
+      }
+      // =============================================
+      function getEmoteListSignature(list) {
+        return JSON.stringify(
+          (list || []).map((e) => [
+            e.imageUrl || "",
+            e.name || "",
+            e.selection || "Normal",
+            e.isCustomUrl === true,
+          ]),
+        );
+      }
+      // =============================================
+      function fillTemplate(template, vars) {
+        let output = template || "";
+        for (const [key, value] of Object.entries(vars || {})) {
+          output = output
+            .split(`%${key}%`)
+            .join(value == null ? "" : String(value));
+        }
+        return output;
+      }
+      // =============================================
+      function clonePlain(value) {
+        if (value == null || typeof value !== "object") return value;
+        return JSON.parse(JSON.stringify(value));
+      }
+      // =============================================
+      function parseWholeNumber(value, fallback = 0) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? Math.round(parsed) : fallback;
+      }
+      // =============================================
+      function normalizeSpinPayload(data) {
+        return {
+          extensionName: data?.extensionName || "SLOT MACHINE",
+          action: data?.action || "spin",
+          spinId: data?.spinId || "",
+          userId: data?.userId || "",
+          user: data?.user || "",
+          userName: data?.userName || "",
+          avatarUrl: data?.avatarUrl || "",
+          userType: data?.userType || data?.platform || "twitch",
+          platform: data?.platform || data?.userType || "twitch",
+          wager: parseWholeNumber(data?.wager, 0),
+          pointsName: data?.pointsName || "points",
+          easyModeEnabled:
+            data?.easyModeEnabled === true || data?.easyModeEnabled === "True",
+          easyModeStrength: parseWholeNumber(data?.easyModeStrength, 50),
+          gameSpeed: parseWholeNumber(data?.gameSpeed, 100),
+          rarityConfig: clonePlain(data?.rarityConfig),
+          paylineConfig: clonePlain(data?.paylineConfig),
+        };
+      }
+      // =============================================
+      function getRarityLabel(rarity) {
+        switch (rarity) {
+          case "Rare":
+            return overlayText.rarityRare;
+          case "Epic":
+            return overlayText.rarityEpic;
+          case "Legendary":
+            return overlayText.rarityLegendary;
+          default:
+            return overlayText.rarityNormal;
+        }
+      }
+      // =============================================
+      function getRarityGlow(rarity) {
+        return rarityGlow[rarity] || rarityGlow.Normal;
+      }
+      // =============================================
+      function getRarityStroke(rarity) {
+        return rarityStroke[rarity] || rarityStroke.Normal;
+      }
+      // =============================================
+      function disconnectedFooterText() {
+        return overlayText.disconnected;
+      }
+      // =============================================
+      function setupFooterText() {
+        return overlayText.setupNeeded;
+      }
+      // =============================================
+      function applyTextSettings(cfg) {
+        overlayText.empty = textSetting(
+          cfg.txt_overlayEmpty,
+          overlayTextDefaults.empty,
+        );
+        overlayText.idlePrompt = textSetting(
+          cfg.txt_overlayIdlePrompt,
+          overlayTextDefaults.idlePrompt,
+        );
+        overlayText.playerLabel = textSetting(
+          cfg.txt_overlayPlayerLabel,
+          overlayTextDefaults.playerLabel,
+        );
+        overlayText.wagerLabel = textSetting(
+          cfg.txt_overlayWagerLabel,
+          overlayTextDefaults.wagerLabel,
+        );
+        overlayText.resultDefaultLabel = textSetting(
+          cfg.txt_overlayResultLabel,
+          overlayTextDefaults.resultDefaultLabel,
+        );
+        overlayText.lineLabel = textSetting(
+          cfg.txt_overlayLineLabel,
+          overlayTextDefaults.lineLabel,
+        );
+        overlayText.rarityNormal = textSetting(
+          cfg.txt_overlayRarityNormal,
+          overlayTextDefaults.rarityNormal,
+        );
+        overlayText.rarityRare = textSetting(
+          cfg.txt_overlayRarityRare,
+          overlayTextDefaults.rarityRare,
+        );
+        overlayText.rarityEpic = textSetting(
+          cfg.txt_overlayRarityEpic,
+          overlayTextDefaults.rarityEpic,
+        );
+        overlayText.rarityLegendary = textSetting(
+          cfg.txt_overlayRarityLegendary,
+          overlayTextDefaults.rarityLegendary,
+        );
+        overlayText.resultWinSingle = textSetting(
+          cfg.txt_overlayResultWinSingle,
+          overlayTextDefaults.resultWinSingle,
+        );
+        overlayText.resultWinMulti = textSetting(
+          cfg.txt_overlayResultWinMulti,
+          overlayTextDefaults.resultWinMulti,
+        );
+        overlayText.resultLose = textSetting(
+          cfg.txt_overlayResultLose,
+          overlayTextDefaults.resultLose,
+        );
+        overlayText.resultWinAmount = textSetting(
+          cfg.txt_overlayResultWinAmount,
+          overlayTextDefaults.resultWinAmount,
+        );
+        overlayText.resultLoseAmount = textSetting(
+          cfg.txt_overlayResultLoseAmount,
+          overlayTextDefaults.resultLoseAmount,
+        );
+        overlayText.resultMultiplier = textSetting(
+          cfg.txt_overlayResultMultiplier,
+          overlayTextDefaults.resultMultiplier,
+        );
+        overlayText.disconnected = textSetting(
+          cfg.txt_overlayDisconnected,
+          overlayTextDefaults.disconnected,
+        );
+        overlayText.setupNeeded = textSetting(
+          cfg.txt_overlaySetupNeeded,
+          overlayTextDefaults.setupNeeded,
+        );
+
+        setIdlePromptText(overlayText.idlePrompt);
+        playerLabel.textContent = overlayText.playerLabel;
+        wagerLabel.textContent = overlayText.wagerLabel;
+
+        if (!isSpinning && !isPreparingSpin) {
+          setReadyDisplay();
+          return;
+        }
+
+        queueInfoBarTextFit();
+      }
+      // =============================================
+      function setStatus(state) {
+        statusDot.className =
+          "status-dot " + (state === "warning" ? "connected" : state);
+      }
+      // =============================================
+      function setFooter(state, msg) {
+        statusFooterDot.className = "status-dot " + state;
+        statusFooterText.textContent = msg;
+        statusFooter.classList.add("visible");
+        queueViewportScale();
+        syncOverlayVisibility();
+      }
+      // =============================================
+      function hideFooter() {
+        statusFooter.classList.remove("visible");
+        queueViewportScale();
+        syncOverlayVisibility();
+      }
+      // =============================================
+      function setQueueBadge(count) {
+        queueBadge.textContent = count;
+        if (count > 1) {
+          queueBadge.classList.add("visible");
+        } else {
+          queueBadge.classList.remove("visible");
+        }
+      }
+      // =============================================
+      function shouldOverlayBeVisible() {
+        if (!autoHideWhenIdle) return true;
+        if (isPreparingSpin || isSpinning || pendingSpins.length > 0)
+          return true;
+        if (!isConnected || !settingsLoaded) return true;
+        if (statusFooter.classList.contains("visible")) return true;
+        return false;
+      }
+      // =============================================
+      function animateOverlayVisibility(visible, immediate = false) {
+        const targetOpacity = visible ? 1 : 0;
+        gsap.killTweensOf(container);
+        const currentOpacity = Number(gsap.getProperty(container, "opacity"));
+        if (
+          immediate ||
+          !Number.isFinite(currentOpacity) ||
+          Math.abs(currentOpacity - targetOpacity) < 0.001
+        ) {
+          gsap.set(container, { opacity: targetOpacity });
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          let resolved = false;
+          const safeResolve = () => {
+            if (resolved) return;
+            resolved = true;
+            resolve();
+          };
+          gsap.to(container, {
+            opacity: targetOpacity,
+            duration: visible ? OVERLAY_FADE_IN_MS : OVERLAY_FADE_OUT_MS,
+            ease: visible ? "power2.out" : "power2.inOut",
+            onComplete: safeResolve,
+            onInterrupt: safeResolve,
+          });
+        });
+      }
+      // =============================================
+      function syncOverlayVisibility(immediate = false) {
+        return animateOverlayVisibility(shouldOverlayBeVisible(), immediate);
+      }
+      // =============================================
+      function resetHandle() {
+        if (!slotHandleGroup) return;
+        gsap.killTweensOf(slotHandleGroup);
+        gsap.set(slotHandleGroup, { scaleY: 1, transformOrigin: "50% 96%" });
+      }
+      // =============================================
+      function playHandleSpin() {
+        if (!slotHandleGroup) return null;
+        gsap.killTweensOf(slotHandleGroup);
+        return gsap
+          .timeline()
+          .to(slotHandleGroup, {
+            scaleY: 0.7,
+            transformOrigin: "50% 96%",
+            duration: 0.7,
+            ease: "power3.inOut",
+          })
+          .to(slotHandleGroup, {
+            scaleY: 1,
+            duration: 0.3,
+            ease: "elastic.out(0.5, 0.24)",
+          });
+      }
+      // =============================================
+      async function requestQueuedSpinResume() {
+        if (isPreparingSpin || isSpinning || pendingSpins.length > 0) return;
+        try {
+          await sb.doAction(HANDLER_ACTION_ID, { method: "ResumeQueuedSpin" });
+        } catch {}
+      }
+      // =============================================
+      const IDLE_RESUME_DELAY_MS = 5000;
+      const IDLE_RESUME_MIN_GAP_MS = 8000;
+      let idleResumePingTimer = null;
+      let lastIdleResumePingAt = 0;
+      function scheduleIdleResumePing() {
+        if (idleResumePingTimer) clearTimeout(idleResumePingTimer);
+        idleResumePingTimer = setTimeout(() => {
+          idleResumePingTimer = null;
+          if (isPreparingSpin || isSpinning || pendingSpins.length > 0) return;
+          const sinceLast = performance.now() - lastIdleResumePingAt;
+          if (sinceLast < IDLE_RESUME_MIN_GAP_MS) return;
+          lastIdleResumePingAt = performance.now();
+          requestQueuedSpinResume();
+        }, IDLE_RESUME_DELAY_MS);
+      }
+      // =============================================
+      function hexToRgba(hex, a) {
+        return colorWithOpacity(hex, a);
+      }
+      // =============================================
+      function colorWithOpacity(color, alpha) {
+        if (typeof color !== "string") return color;
+        const value = color.trim();
+        const clampedAlpha = Math.max(0, Math.min(1, Number(alpha)));
+
+        if (/^#([0-9a-f]{3})$/i.test(value)) {
+          const hex = value.slice(1);
+          const r = parseInt(hex[0] + hex[0], 16);
+          const g = parseInt(hex[1] + hex[1], 16);
+          const b = parseInt(hex[2] + hex[2], 16);
+          return `rgba(${r},${g},${b},${clampedAlpha})`;
+        }
+
+        if (/^#([0-9a-f]{6})$/i.test(value)) {
+          const hex = value.slice(1);
+          const r = parseInt(hex.slice(0, 2), 16);
+          const g = parseInt(hex.slice(2, 4), 16);
+          const b = parseInt(hex.slice(4, 6), 16);
+          return `rgba(${r},${g},${b},${clampedAlpha})`;
+        }
+
+        const rgbMatch = value.match(/^rgba?\(([^)]+)\)$/i);
+        if (rgbMatch) {
+          const parts = rgbMatch[1].split(",").map((part) => part.trim());
+          if (parts.length >= 3) {
+            const r = parts[0];
+            const g = parts[1];
+            const b = parts[2];
+            const baseAlpha =
+              parts.length > 3 ? Math.max(0, Math.min(1, Number(parts[3]))) : 1;
+            return `rgba(${r},${g},${b},${baseAlpha * clampedAlpha})`;
+          }
+        }
+
+        return value;
+      }
+      // =============================================
+      function fmt(n) {
+        return new Intl.NumberFormat("en-US").format(Math.round(n));
+      }
+      // =============================================
+      function applyVisuals(cfg) {
+        const font = cfg.font || "Poppins";
+        root.style.setProperty("--font-main", `"${font}", sans-serif`);
+        googleFontLink.onload = () => queueViewportScale();
+        if (GOOGLE_FONTS.has(font)) {
+          googleFontLink.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font)}:wght@400;500;600;700;800&display=swap`;
+        } else {
+          googleFontLink.href = "";
+          queueViewportScale();
+        }
+        // =============================================
+        const bg = cfg.backgroundColor || "#161616";
+        const bgReel = cfg.reelBackgroundColor || "#FFFFFF";
+        const border = cfg.borderColor || "#000000";
+        const fontClr = cfg.fontColor || "#000000";
+        const mutedClr = cfg.mutedTextColor || "#000000";
+        const winClr = cfg.winColor || "#008080";
+        const loseClr = cfg.loseColor || "#D65A4A";
+        const idlePromptHighlightClr = cfg.idlePromptHighlightColor || winClr;
+        const panelBg = cfg.panelBackgroundColor || "#FFFFFF";
+        const panelBorder = cfg.panelBorderColor || "#2B2F34";
+        const panelDivider = cfg.panelDividerColor || "#51565C";
+        const reelBorder = cfg.reelBorderColor || "#000000";
+        const rawBackgroundOpacity = parseInt(cfg.backgroundOpacity, 10);
+        const backgroundOpacity = Number.isFinite(rawBackgroundOpacity)
+          ? Math.max(0, Math.min(1, rawBackgroundOpacity / 100))
+          : 1;
+        compactDesign =
+          cfg.compactDesign === true || cfg.compactDesign === "True";
+        // =============================================
+        root.style.setProperty(
+          "--bg-main",
+          colorWithOpacity(bg, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--bg-reel",
+          colorWithOpacity(bgReel, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--border-grey",
+          colorWithOpacity(border, backgroundOpacity),
+        );
+        root.style.setProperty("--text-main", fontClr);
+        root.style.setProperty("--text-muted", mutedClr);
+        root.style.setProperty("--win-color", winClr);
+        root.style.setProperty("--lose-color", loseClr);
+        root.style.setProperty(
+          "--win-surface-color",
+          colorWithOpacity(winClr, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--lose-surface-color",
+          colorWithOpacity(loseClr, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--idle-prompt-highlight",
+          idlePromptHighlightClr,
+        );
+        root.style.setProperty(
+          "--window-bg",
+          colorWithOpacity(panelBg, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--panel-bg",
+          colorWithOpacity(panelBg, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--panel-border",
+          colorWithOpacity(panelBorder, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--panel-divider",
+          colorWithOpacity(panelDivider, backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--reel-border",
+          colorWithOpacity(reelBorder, backgroundOpacity),
+        );
+        root.style.setProperty("--surface-opacity", String(backgroundOpacity));
+        root.style.setProperty(
+          "--surface-blur",
+          `${Math.round(backgroundOpacity * 4 * 100) / 100}px`,
+        );
+        root.style.setProperty("--img-size", compactDesign ? "112px" : "72px");
+        root.style.setProperty("--col-gap", compactDesign ? "2px" : "10px");
+        root.style.setProperty(
+          "--handle-shell-width",
+          compactDesign ? "0px" : "120px",
+        );
+        root.style.setProperty("--glow-win", hexToRgba(winClr, 0.5));
+        root.style.setProperty("--glow-lose", hexToRgba(loseClr, 0.45));
+        root.style.setProperty(
+          "--glow-win-surface",
+          hexToRgba(winClr, 0.5 * backgroundOpacity),
+        );
+        root.style.setProperty(
+          "--glow-lose-surface",
+          hexToRgba(loseClr, 0.45 * backgroundOpacity),
+        );
+        container.classList.toggle("compact-design", compactDesign);
+        // =============================================
+        if (cfg.glowColor_Normal) {
+          root.style.setProperty(
+            "--glow-normal",
+            hexToRgba(cfg.glowColor_Normal, 0.7),
+          );
+          rarityGlow.Normal = hexToRgba(cfg.glowColor_Normal, 0.7);
+        }
+        if (cfg.glowColor_Rare) {
+          root.style.setProperty(
+            "--glow-rare",
+            hexToRgba(cfg.glowColor_Rare, 0.7),
+          );
+          rarityGlow.Rare = hexToRgba(cfg.glowColor_Rare, 0.7);
+        }
+        if (cfg.glowColor_Epic) {
+          root.style.setProperty(
+            "--glow-epic",
+            hexToRgba(cfg.glowColor_Epic, 0.8),
+          );
+          rarityGlow.Epic = hexToRgba(cfg.glowColor_Epic, 0.8);
+        }
+        if (cfg.glowColor_Legendary) {
+          root.style.setProperty(
+            "--glow-legendary",
+            hexToRgba(cfg.glowColor_Legendary, 0.9),
+          );
+          rarityGlow.Legendary = hexToRgba(cfg.glowColor_Legendary, 0.9);
+        }
+        if (cfg.glowColor_Normal) rarityStroke.Normal = cfg.glowColor_Normal;
+        if (cfg.glowColor_Rare) rarityStroke.Rare = cfg.glowColor_Rare;
+        if (cfg.glowColor_Epic) rarityStroke.Epic = cfg.glowColor_Epic;
+        if (cfg.glowColor_Legendary)
+          rarityStroke.Legendary = cfg.glowColor_Legendary;
+        queueViewportScale();
+      }
+      // =============================================
+      const RARITY_ORDER = ["Normal", "Rare", "Epic", "Legendary"];
+      // =============================================
+      function rarityRank(r) {
+        return RARITY_ORDER.indexOf(r ?? "Normal");
+      }
+      // =============================================
+      function highestRarity(rarities) {
+        return rarities.reduce(
+          (a, b) => (rarityRank(a) >= rarityRank(b) ? a : b),
+          "Normal",
+        );
+      }
+      // =============================================
+      function pickWeightedRarity() {
+        const availableRarities = RARITY_ORDER.filter(
+          (rarity) =>
+            (rarityWeights[rarity] || 0) > 0 &&
+            getExactEmotesByRarity(rarity).length > 0,
+        );
+        const total = availableRarities.reduce(
+          (sum, rarity) => sum + (rarityWeights[rarity] || 0),
+          0,
+        );
+        if (total <= 0) return "Normal";
+        let r = Math.random() * total;
+        for (const rarity of availableRarities) {
+          r -= rarityWeights[rarity] || 0;
+          if (r < 0) return rarity;
+        }
+        return availableRarities[availableRarities.length - 1] || "Normal";
+      }
+      // =============================================
+      function getExactEmotesByRarity(rarity) {
+        const targetRarity = normalizeRaritySelection(rarity);
+        return emotes.filter(
+          (e) => normalizeRaritySelection(e.selection) === targetRarity,
+        );
+      }
+      // =============================================
+      function getEmotesByRarity(rarity) {
+        const pool = getExactEmotesByRarity(rarity);
+        return pool.length > 0 ? pool : emotes;
+      }
+      // =============================================
+      function getRandomEmoteByRarity(rarity, excludeUrl) {
+        let pool = getEmotesByRarity(rarity);
+        if (excludeUrl && pool.length > 1)
+          pool = pool.filter((e) => e.imageUrl !== excludeUrl);
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      // =============================================
+      function getRandomEmote(excludeUrl) {
+        const rarity = pickWeightedRarity();
+        return getRandomEmoteByRarity(rarity, excludeUrl);
+      }
+      // =============================================
+      function setReelItem(item, emote) {
+        if (!emote) return;
+        if (item.img.dataset.src !== emote.imageUrl) {
+          item.img.src = emote.imageUrl;
+          item.img.dataset.src = emote.imageUrl;
+          item.img.alt = emote.name || "";
+        }
+        const rarity = normalizeRaritySelection(emote.selection).toLowerCase();
+        item.item.dataset.rarity = rarity;
+        item.emote = emote;
+      }
+      // =============================================
+      function fillIdleStrip(colState) {
+        let prev = null;
+        for (let i = 0; i < colState.items.length; i++) {
+          const emote = getRandomEmote(prev);
+          setReelItem(colState.items[i], emote);
+          prev = emote?.imageUrl;
+        }
+        gsap.set(colState.strip, { y: 0, force3D: true });
+        colState.reel.classList.remove("spinning");
+      }
+      // =============================================
+      function populateSpinStrip(colState, finalEmotesByRow) {
+        let prev = colState.items[ROWS - 1]?.emote?.imageUrl || null;
+        for (let i = ROWS; i < colState.items.length; i++) {
+          const finalIdx = i - REEL_FINAL_OFFSET;
+          const emote =
+            finalIdx >= 0 && finalIdx < ROWS
+              ? finalEmotesByRow[finalIdx]
+              : getRandomEmote(prev);
+          setReelItem(colState.items[i], emote);
+          prev = emote?.imageUrl;
+        }
+      }
+      // =============================================
+      function stabilizeReel(colState, finalEmotesByRow, runId) {
+        if (runId !== spinRunId) return;
+        gsap.killTweensOf(colState.strip);
+        gsap.killTweensOf(colState.reel);
+        colState.reel.classList.remove("spinning");
+
+        if (REEL_FINAL_OFFSET > 0) {
+          const moved = colState.items.splice(0, REEL_FINAL_OFFSET);
+          colState.items.push(...moved);
+          moved.forEach((it) => colState.strip.appendChild(it.item));
+        }
+        for (let r = 0; r < ROWS; r++)
+          setReelItem(colState.items[r], finalEmotesByRow[r]);
+        let prev = finalEmotesByRow[ROWS - 1]?.imageUrl || null;
+        for (let i = ROWS; i < colState.items.length; i++) {
+          const e = getRandomEmote(prev);
+          setReelItem(colState.items[i], e);
+          prev = e?.imageUrl;
+        }
+        gsap.set(colState.strip, { y: 0, force3D: true });
+        gsap.set(colState.reel, { scaleY: 1, scaleX: 1, y: 0 });
+      }
+      // =============================================
+      function syncPaylineOverlaySize() {
+        const width = reelsWrapper?.offsetWidth || 0;
+        const height = reelsWrapper?.offsetHeight || 0;
+        paylineOverlay?.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      }
+      // =============================================
+      function clearPaylineOverlay(immediate = false) {
+        if (!paylineOverlay) return;
+        const nodes = Array.from(paylineOverlay.children);
+        if (immediate || nodes.length === 0) {
+          paylineOverlay.innerHTML = "";
+          return;
+        }
+        gsap.killTweensOf(nodes);
+        gsap.to(nodes, {
+          opacity: 0,
+          duration: 0.6,
+          ease: "power2.inOut",
+          stagger: 0.05,
+          onComplete: () => {
+            nodes.forEach((n) => {
+              if (n.parentNode === paylineOverlay)
+                paylineOverlay.removeChild(n);
+            });
+          },
+        });
+      }
+      // =============================================
+      function getCellCenter(row, col) {
+        const colState = reelCols[col];
+        if (!colState) return null;
+        const wrapperRect = reelsWrapper.getBoundingClientRect();
+        const colRect = colState.column.getBoundingClientRect();
+        const scaleX =
+          wrapperRect.width > 0
+            ? reelsWrapper.offsetWidth / wrapperRect.width
+            : 1;
+        const scaleY =
+          wrapperRect.height > 0
+            ? reelsWrapper.offsetHeight / wrapperRect.height
+            : 1;
+        return {
+          x: (colRect.left - wrapperRect.left + colRect.width / 2) * scaleX,
+          y: (colRect.top - wrapperRect.top) * scaleY + (row + 0.5) * CELL_SIZE,
+        };
+      }
+      // =============================================
+      function drawWinningLines(winningLines) {
+        clearPaylineOverlay(true);
+        syncPaylineOverlaySize();
+        if (!paylineOverlay || !winningLines?.length) return;
+        const svgNs = "http://www.w3.org/2000/svg";
+        for (let i = 0; i < winningLines.length; i++) {
+          const line = winningLines[i];
+          const points = line.cells
+            .map(({ row, col }) => getCellCenter(row, col))
+            .filter(Boolean);
+          if (points.length < 2) continue;
+          const pointsAttr = points.map((p) => `${p.x},${p.y}`).join(" ");
+
+          const shadow = document.createElementNS(svgNs, "polyline");
+          shadow.setAttribute("points", pointsAttr);
+          shadow.setAttribute("class", "payline-shadow");
+
+          const contrast = document.createElementNS(svgNs, "polyline");
+          contrast.setAttribute("points", pointsAttr);
+          contrast.setAttribute("class", "payline-contrast");
+
+          const core = document.createElementNS(svgNs, "polyline");
+          core.setAttribute("points", pointsAttr);
+          core.setAttribute("stroke", getRarityStroke(line.rarity));
+          core.setAttribute("class", "payline-core");
+
+          paylineOverlay.appendChild(shadow);
+          paylineOverlay.appendChild(contrast);
+          paylineOverlay.appendChild(core);
+
+          const length = core.getTotalLength ? core.getTotalLength() : 1000;
+          for (const node of [shadow, contrast, core]) {
+            node.style.strokeDasharray = length;
+            node.style.strokeDashoffset = length;
+            node.style.opacity = "0";
+          }
+
+          const delay = i * 0.12;
+          gsap.to([shadow, contrast, core], {
+            strokeDashoffset: 0,
+            opacity: (_, target) =>
+              target === shadow ? 0.95 : target === contrast ? 0.98 : 1,
+            duration: 0.85,
+            delay,
+            ease: "power3.out",
+          });
+        }
+      }
+      // =============================================
+      function rebuildGrid() {
+        stopSpinLoop(true);
+        reelsWrapper.innerHTML = "";
+        reelCols = [];
+        reelGrid = [];
+
+        root.style.setProperty("--cols", COLS);
+        root.style.setProperty("--rows", ROWS);
+
+        for (let row = 0; row < ROWS; row++) reelGrid[row] = [];
+
+        const ITEMS_PER_COLUMN = REEL_FINAL_OFFSET + REEL_ITEM_COUNT;
+
+        for (let col = 0; col < COLS; col++) {
+          const column = document.createElement("div");
+          column.className = "reel-column";
+          column.style.height = ROWS * CELL_SIZE + "px";
+          reelsWrapper.appendChild(column);
+
+          const reel = document.createElement("div");
+          reel.className = "reel";
+          reel.style.height = ROWS * CELL_SIZE + "px";
+          const strip = document.createElement("div");
+          strip.className = "reel-strip";
+
+          const items = [];
+          for (let i = 0; i < ITEMS_PER_COLUMN; i++) {
+            const item = document.createElement("div");
+            item.className = "reel-item";
+            const img = document.createElement("img");
+            const badge = document.createElement("div");
+            badge.className = "rarity-badge";
+            item.appendChild(img);
+            item.appendChild(badge);
+            strip.appendChild(item);
+            items.push({ item, img, badge, emote: null });
+          }
+
+          reel.appendChild(strip);
+          column.appendChild(reel);
+
+          const colState = { reel, column, strip, items };
+          reelCols[col] = colState;
+
+          for (let row = 0; row < ROWS; row++) {
+            reelGrid[row][col] = { reel, column, strip, row, colState };
+          }
+        }
+
+        if (emotes.length > 0) {
+          for (let col = 0; col < COLS; col++) fillIdleStrip(reelCols[col]);
+        }
+
+        syncPaylineOverlaySize();
+        queueViewportScale();
+      }
+      // =============================================
+      function getPaylines() {
+        const lines = [];
+
+        if (paylineConfig.horizontalRows) {
+          for (let row = 0; row < ROWS; row++) {
+            const cells = [];
+            for (let col = 0; col < COLS; col++) cells.push({ row, col });
+            lines.push({ type: "row", index: row, cells });
+          }
+        }
+
+        if (
+          paylineConfig.diagonals &&
+          ROWS >= 3 &&
+          COLS >= 3 &&
+          ROWS === COLS
+        ) {
+          {
+            const cells = [];
+            for (let i = 0; i < Math.min(ROWS, COLS); i++)
+              cells.push({ row: i, col: i });
+            lines.push({ type: "diagonal", index: 0, cells });
+          }
+          {
+            const cells = [];
+            for (let i = 0; i < Math.min(ROWS, COLS); i++)
+              cells.push({ row: i, col: COLS - 1 - i });
+            lines.push({ type: "diagonal", index: 1, cells });
+          }
+        }
+
+        return lines;
+      }
+      // =============================================
+      function evaluatePaylines(grid) {
+        const paylines = getPaylines();
+        const winningLines = [];
+
+        for (const line of paylines) {
+          const lineEmotes = line.cells.map(({ row, col }) => grid[row][col]);
+          if (lineEmotes.some((e) => !e?.imageUrl)) continue;
+          const first = lineEmotes[0];
+          if (lineEmotes.every((e) => e.imageUrl === first.imageUrl)) {
+            const rarity = highestRarity(
+              lineEmotes.map((e) => normalizeRaritySelection(e.selection)),
+            );
+            winningLines.push({ ...line, emoteUrl: first.imageUrl, rarity });
+          }
+        }
+
+        return winningLines;
+      }
+      // =============================================
+      function isJackpotGrid(grid) {
+        let first = null;
+        for (let row = 0; row < ROWS; row++) {
+          for (let col = 0; col < COLS; col++) {
+            const url = grid[row]?.[col]?.imageUrl;
+            if (!url) return false;
+            if (first === null) first = url;
+            else if (url !== first) return false;
+          }
+        }
+        return first !== null;
+      }
+      // =============================================
+      function computeMultiplier(winningLines, isJackpot) {
+        if (winningLines.length === 0) return 0;
+
+        const highRarity = highestRarity(winningLines.map((l) => l.rarity));
+        const rarityMul = rarityPayouts[highRarity] || rarityPayouts.Normal;
+
+        if (isJackpot) return rarityMul * (paylineConfig.jackpot || 1.0);
+
+        const lineCount = winningLines.length;
+        const muls = paylineConfig.multipliers;
+        const lineMul =
+          lineCount >= 4
+            ? muls[4] || muls[muls.length - 1]
+            : muls[lineCount] || 1.0;
+
+        return rarityMul * lineMul;
+      }
+      // =============================================
+      function pickResults(serverRarityConfig) {
+        if (serverRarityConfig) {
+          rarityWeights.Normal =
+            serverRarityConfig.normalWeight ?? rarityWeights.Normal;
+          rarityWeights.Rare =
+            serverRarityConfig.rareWeight ?? rarityWeights.Rare;
+          rarityWeights.Epic =
+            serverRarityConfig.epicWeight ?? rarityWeights.Epic;
+          rarityWeights.Legendary =
+            serverRarityConfig.legendaryWeight ?? rarityWeights.Legendary;
+          rarityPayouts.Normal =
+            serverRarityConfig.normalPayout ?? rarityPayouts.Normal;
+          rarityPayouts.Rare =
+            serverRarityConfig.rarePayout ?? rarityPayouts.Rare;
+          rarityPayouts.Epic =
+            serverRarityConfig.epicPayout ?? rarityPayouts.Epic;
+          rarityPayouts.Legendary =
+            serverRarityConfig.legendaryPayout ?? rarityPayouts.Legendary;
+        }
+
+        const grid = [];
+        for (let row = 0; row < ROWS; row++) {
+          grid[row] = [];
+
+          const rigged =
+            easyModeEnabled && Math.random() * 100 < easyModeStrength;
+          if (rigged) {
+            const rarity = pickWeightedRarity();
+            const emote = getRandomEmoteByRarity(rarity);
+            for (let col = 0; col < COLS; col++) grid[row][col] = emote;
+          } else {
+            for (let col = 0; col < COLS; col++) {
+              const rarity = pickWeightedRarity();
+              grid[row][col] = getRandomEmoteByRarity(rarity);
+            }
+          }
+        }
+
+        return grid;
+      }
+      // =============================================
+      function queueSpinTimeout(cb, delayMs, runId) {
+        const id = setTimeout(() => {
+          if (runId !== spinRunId) return;
+          cb();
+        }, delayMs);
+        spinTimeouts.push(id);
+        return id;
+      }
+      // =============================================
+      function stopSpinLoop(resetIsSpinning = false) {
+        spinRunId++;
+        for (const id of spinTimeouts) clearTimeout(id);
+        spinTimeouts = [];
+        stopSpinLoopSound();
+        resetHandle();
+        for (let col = 0; col < reelCols.length; col++) {
+          const s = reelCols[col];
+          if (!s) continue;
+          gsap.killTweensOf(s.strip);
+          gsap.killTweensOf(s.reel);
+          s.reel.classList.remove("spinning");
+          gsap.set(s.strip, { y: 0, force3D: true, clearProps: "transition" });
+          gsap.set(s.reel, { scaleY: 1, scaleX: 1, y: 0 });
+        }
+        if (resetIsSpinning) isSpinning = false;
+      }
+      // =============================================
+      function flashWinningCells(winningLines, rarity) {
+        drawWinningLines(winningLines);
+      }
+      // =============================================
+      function clearWinEffects(clearRarity = false) {
+        for (let col = 0; col < reelCols.length; col++) {
+          const s = reelCols[col];
+          if (!s) continue;
+          s.reel.classList.remove("locked");
+          if (clearRarity) s.reel.removeAttribute("data-rarity");
+          s.reel.style.boxShadow = "";
+          s.column.classList.remove("col-win", "near-miss");
+        }
+        clearPaylineOverlay();
+      }
+      // =============================================
+      function fireJackpotConfetti() {
+        if (typeof confetti !== "function") return;
+        const base = {
+          particleCount: 60,
+          spread: 60,
+          startVelocity: 45,
+          ticks: 160,
+          scalar: 0.9,
+          disableForReducedMotion: true,
+        };
+        try {
+          confetti({ ...base, origin: { x: 0.15, y: 0.7 }, angle: 60 });
+          confetti({ ...base, origin: { x: 0.85, y: 0.7 }, angle: 120 });
+          setTimeout(() => {
+            confetti({
+              ...base,
+              particleCount: 40,
+              origin: { x: 0.5, y: 0.5 },
+              spread: 90,
+              startVelocity: 30,
+            });
+          }, 250);
+        } catch (e) {}
+      }
+      // =============================================
+      function triggerJackpotFlash() {
+        jackpotFlash.classList.remove("firing");
+        void jackpotFlash.offsetWidth;
+        jackpotFlash.classList.add("firing");
+        jackpotFlash.addEventListener(
+          "animationend",
+          () => {
+            jackpotFlash.classList.remove("firing");
+          },
+          { once: true },
+        );
+      }
+      // =============================================
+      function triggerNearMissEffect(grid) {
+        for (let col = 0; col < COLS; col++) {
+          const urls = [];
+          for (let row = 0; row < ROWS; row++)
+            urls.push(grid[row][col]?.imageUrl);
+          const counts = {};
+          for (const u of urls) counts[u] = (counts[u] || 0) + 1;
+          const maxCount = Math.max(...Object.values(counts));
+          if (maxCount >= ROWS - NEAR_MISS_THRESHOLD && maxCount < ROWS) {
+            const cs = reelCols[col];
+            if (cs?.column) {
+              cs.column.classList.remove("near-miss");
+              void cs.column.offsetWidth;
+              cs.column.classList.add("near-miss");
+            }
+          }
+        }
+      }
+      // =============================================
+      function spin(payload, serverResult) {
+        if (
+          isSpinning ||
+          isPreparingSpin ||
+          emotes.length < 1 ||
+          !settingsLoaded
+        )
+          return;
+
+        stopSpinLoop();
+        isSpinning = true;
+        startSpinLoopSound(spinRunId);
+        clearWinEffects(true);
+        fireSpinStartedTrigger(payload);
+
+        gsap.killTweensOf(popup);
+        gsap.set(popup, { opacity: 0 });
+        popup.className = "result-popup";
+
+        gsap.killTweensOf(resultChip);
+        gsap.killTweensOf(resultRegion);
+        gsap.set(resultRegion, { opacity: 1, y: 0 });
+        gsap.set(resultChip, { opacity: 0, y: 0, scale: 1 });
+        setHeaderContentState();
+        if (resultIdle) resultIdle.style.opacity = "1";
+
+        if (payload.paylineConfig) {
+          const pc = payload.paylineConfig;
+          paylineConfig.horizontalRows =
+            pc.enableHorizontalRows ?? paylineConfig.horizontalRows;
+          paylineConfig.diagonals =
+            pc.enableDiagonals ?? paylineConfig.diagonals;
+          const pm = paylineConfig.multipliers;
+          if (pc.oneLineMultiplier !== undefined) pm[1] = pc.oneLineMultiplier;
+          if (pc.twoLineMultiplier !== undefined) pm[2] = pc.twoLineMultiplier;
+          if (pc.threeLineMultiplier !== undefined)
+            pm[3] = pc.threeLineMultiplier;
+          if (pc.fourPlusLineMultiplier !== undefined)
+            pm[4] = pc.fourPlusLineMultiplier;
+          if (pc.jackpotMultiplier !== undefined)
+            paylineConfig.jackpot = pc.jackpotMultiplier;
+        }
+
+        const grid = pickResults(payload.rarityConfig);
+
+        const winningLines = evaluatePaylines(grid);
+        const isWin = winningLines.length > 0;
+        const isJackpot = isWin && isJackpotGrid(grid);
+        const multiplier = computeMultiplier(winningLines, isJackpot);
+        const wager = parseWholeNumber(payload.wager, 0);
+        const payout = isWin ? Math.round(wager * multiplier) : 0;
+        const topRarity = isWin
+          ? highestRarity(winningLines.map((l) => l.rarity))
+          : "Normal";
+        const isLegendary = isWin && topRarity === "Legendary";
+
+        currentUserId = payload.userId || "";
+        currentPlatform = payload.platform || "twitch";
+
+        const spinSpeed =
+          typeof payload.gameSpeed === "number" && payload.gameSpeed > 0
+            ? Math.max(0.5, Math.min(2.0, payload.gameSpeed / 100))
+            : animSpeedFactor;
+
+        const handleLeadMs = HANDLE_PULL_LEAD_MS;
+        const baseMs = Math.round(1200 * spinSpeed);
+        const staggerMs = Math.round(700 * spinSpeed);
+        const targetY = -(REEL_FINAL_OFFSET * CELL_SIZE);
+        const runId = spinRunId;
+        let settledCols = 0;
+        let resultNotified = false;
+
+        const watchdogMs =
+          handleLeadMs +
+          baseMs +
+          COLS * staggerMs +
+          Math.round(RESULT_DISPLAY_MS_BASE * spinSpeed) +
+          2000;
+        const watchdogId = setTimeout(() => {
+          if (spinRunId !== runId || !isSpinning) return;
+          console.warn(
+            "[SlotMachine] Spin watchdog fired; forcing recovery for spinId=" +
+              (payload.spinId || ""),
+          );
+          if (!resultNotified) {
+            resultNotified = true;
+            notifySpinResult(
+              payload,
+              isWin,
+              winningLines,
+              multiplier,
+              payout,
+              topRarity,
+              isJackpot,
+            );
+          }
+          stopSpinLoop(true);
+          isPreparingSpin = false;
+          clearWinEffects(true);
+          flushPendingSettings();
+          if (pendingSpins.length > 0) {
+            resetResultDisplay();
+            const queued = pendingSpins.shift();
+            handleIncomingSpin(queued);
+          } else {
+            setReadyDisplay(true).then(() => syncOverlayVisibility());
+            requestQueuedSpinResume();
+          }
+        }, watchdogMs);
+        spinTimeouts.push(watchdogId);
+
+        for (let col = 0; col < COLS; col++) {
+          const finalByRow = [];
+          for (let row = 0; row < ROWS; row++) finalByRow.push(grid[row][col]);
+          populateSpinStrip(reelCols[col], finalByRow);
+        }
+
+        playHandleSpin();
+
+        for (let col = 0; col < COLS; col++) {
+          const colDurationMs = sequentialColumns
+            ? baseMs + col * staggerMs
+            : baseMs;
+          const colState = reelCols[col];
+          const finalByRow = [];
+          for (let row = 0; row < ROWS; row++) finalByRow.push(grid[row][col]);
+
+          gsap.killTweensOf(colState.strip);
+
+          queueSpinTimeout(
+            () => {
+              colState.reel.classList.add("spinning");
+              gsap.to(colState.strip, {
+                y: targetY,
+                duration: colDurationMs / 1000,
+                ease: "power2.out",
+                force3D: true,
+                overwrite: true,
+              });
+            },
+            handleLeadMs + col * 10,
+            runId,
+          );
+
+          if (sequentialColumns || col === 0) {
+            queueSpinTimeout(
+              () => {
+                playSound("lockedIn");
+              },
+              handleLeadMs +
+                Math.max(0, colDurationMs - LOCKED_IN_SOUND_LEAD_MS) +
+                col * 10,
+              runId,
+            );
+          }
+
+          queueSpinTimeout(
+            () => {
+              stabilizeReel(colState, finalByRow, runId);
+              settledCols++;
+
+              if (settledCols === COLS) {
+                queueSpinTimeout(
+                  () => {
+                    if (runId !== spinRunId) return;
+                    stopSpinLoopSound();
+
+                    if (isWin) {
+                      queueSpinTimeout(
+                        () => {
+                          if (runId !== spinRunId) return;
+                          flashWinningCells(winningLines, topRarity);
+                          if (isLegendary) triggerJackpotFlash();
+                          if (isJackpot) fireJackpotConfetti();
+                        },
+                        180,
+                        runId,
+                      );
+                    }
+
+                    showResult(
+                      isWin,
+                      winningLines,
+                      payout,
+                      multiplier,
+                      topRarity,
+                      isJackpot,
+                      payload,
+                      spinSpeed,
+                    );
+
+                    if (!resultNotified) {
+                      resultNotified = true;
+                      notifySpinResult(
+                        payload,
+                        isWin,
+                        winningLines,
+                        multiplier,
+                        payout,
+                        topRarity,
+                        isJackpot,
+                      );
+                    }
+                  },
+                  60,
+                  runId,
+                );
+              }
+            },
+            handleLeadMs + colDurationMs + 50 + col * 10,
+            runId,
+          );
+        }
+      }
+      // =============================================
+      function showResult(
+        isWin,
+        winningLines,
+        payout,
+        multiplier,
+        topRarity,
+        isJackpot,
+        payload,
+        spinSpeed,
+      ) {
+        const wager = parseWholeNumber(payload?.wager, 0);
+        const pointsName = payload?.pointsName || "points";
+        const isLegendary = isWin && topRarity === "Legendary";
+        const displayMs = Math.round(
+          RESULT_DISPLAY_MS_BASE * (spinSpeed || animSpeedFactor),
+        );
+        const capturedRunId = spinRunId;
+        const rarityLabel = getRarityLabel(topRarity);
+
+        const winClr =
+          getComputedStyle(root).getPropertyValue("--win-color").trim() ||
+          "#F5C542";
+        const loseClr =
+          getComputedStyle(root).getPropertyValue("--lose-color").trim() ||
+          "#D65A4A";
+
+        let labelTxt, amountTxt, multTxt, chipColor;
+        if (isWin) {
+          const lineCount = winningLines.length;
+          const winLabel =
+            (lineCount > 1
+              ? fillTemplate(overlayText.resultWinMulti, {
+                  lines: lineCount,
+                  lineLabel: overlayText.lineLabel,
+                  rarity: rarityLabel,
+                })
+              : fillTemplate(overlayText.resultWinSingle, {
+                  lines: lineCount,
+                  lineLabel: overlayText.lineLabel,
+                  rarity: rarityLabel,
+                })
+            ).trim() || "Win";
+          const multiplierLabel = fillTemplate(overlayText.resultMultiplier, {
+            multiplier: multiplier.toFixed(1),
+          }).trim();
+          labelTxt = multiplierLabel
+            ? `${winLabel} (${multiplierLabel})`
+            : winLabel;
+          amountTxt = fillTemplate(overlayText.resultWinAmount, {
+            amount: fmt(payout),
+            pointsName,
+          });
+          multTxt = "";
+          chipColor = isLegendary ? "#FFD700" : winClr;
+        } else {
+          labelTxt = fillTemplate(overlayText.resultLose, {
+            wager: fmt(wager),
+            pointsName,
+          });
+          amountTxt = fillTemplate(overlayText.resultLoseAmount, {
+            amount: fmt(wager),
+            pointsName,
+          });
+          multTxt = "";
+          chipColor = loseClr;
+        }
+
+        resultChipLabel.textContent = labelTxt;
+        resultChipLabel.style.display = labelTxt ? "" : "none";
+        resultChipAmount.textContent = amountTxt;
+        resultChipMult.textContent = multTxt;
+        resultChipMult.style.display = "none";
+        resultChipAmount.style.color = chipColor;
+        resultChipLabel.style.color = chipColor;
+        playSound(isWin ? getWinSoundName(topRarity, isJackpot) : "lose");
+
+        animateHeaderSwap([resultRegion], () => {
+          resultIdle.style.opacity = "0";
+          gsap.set(resultChip, { opacity: 1, y: 0, scale: 1 });
+        }).then(() => {
+          queueSpinTimeout(
+            () => {
+              if (capturedRunId !== spinRunId) return;
+
+              clearWinEffects();
+              isSpinning = false;
+
+              if (pendingSpins.length > 0) {
+                resetResultDisplay();
+                const queued = pendingSpins.shift();
+                handleIncomingSpin(queued);
+                return;
+              }
+
+              if (pendingSettingsRaw != null) {
+                flushPendingSettings();
+                return;
+              }
+
+              setReadyDisplay(true).then(() => {
+                syncOverlayVisibility();
+              });
+              scheduleIdleResumePing();
+            },
+            displayMs,
+            capturedRunId,
+          );
+        });
+      }
+      // =============================================
+      async function notifySpinResult(
+        payload,
+        isWin,
+        winningLines,
+        multiplier,
+        payout,
+        topRarity,
+        isJackpot,
+      ) {
+        const args = {
+          method: "SpinResult",
+          spinId: payload.spinId || "",
+          userId: payload.userId || "",
+          user: payload.user || "",
+          userType: payload.userType || payload.platform || "twitch",
+          platform: payload.platform || "twitch",
+          wager: parseWholeNumber(payload.wager, 0),
+          isWin: isWin,
+          winningLines: winningLines.length,
+          winMultiplier: multiplier,
+          winningEmoteRarity: topRarity,
+          resultJson: JSON.stringify(
+            winningLines.map((l) => ({
+              type: l.type,
+              rarity: l.rarity,
+              cells: l.cells,
+            })),
+          ),
+        };
+
+        const maxAttempts = 3;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          try {
+            const res = await sb.doAction(HANDLER_ACTION_ID, args);
+            if (res?.status === "error") {
+              throw new Error(
+                "doAction returned status=error: " +
+                  (res?.message || res?.error || "unknown"),
+              );
+            }
+            break;
+          } catch (e) {
+            if (attempt === maxAttempts - 1) {
+              console.warn(
+                "[SlotMachine] doAction SpinResult failed after retries:",
+                e,
+              );
+            } else {
+              await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+            }
+          }
+        }
+
+        fireSpinEndedTrigger(
+          payload,
+          isWin,
+          winningLines,
+          multiplier,
+          payout,
+          topRarity,
+          isJackpot,
+        );
+      }
+      // =============================================
+      async function fireSpinStartedTrigger(payload) {
+        try {
+          await sb.executeCodeTrigger("slot_machine_spin_started", {
+            spinId: payload.spinId || "",
+            userId: payload.userId || "",
+            user: payload.user || "",
+            userName: payload.userName || payload.user || "",
+            avatarUrl: payload.avatarUrl || "",
+            platform: payload.platform || payload.userType || "twitch",
+            userType: payload.userType || payload.platform || "twitch",
+            wager: parseWholeNumber(payload.wager, 0),
+            pointsName: payload.pointsName || "points",
+          });
+        } catch (e) {
+          console.warn("[SlotMachine] executeCodeTrigger start failed:", e);
+        }
+      }
+      // =============================================
+      async function fireSpinEndedTrigger(
+        payload,
+        isWin,
+        winningLines,
+        multiplier,
+        payout,
+        topRarity,
+        isJackpot,
+      ) {
+        try {
+          const lineCount = winningLines.length;
+          const resultType = isJackpot
+            ? "jackpot"
+            : isWin
+              ? topRarity === "Legendary"
+                ? "legendary_win"
+                : "win"
+              : "loss";
+          await sb.executeCodeTrigger("slot_machine_spin_ended", {
+            spinId: payload.spinId || "",
+            userId: payload.userId || "",
+            user: payload.user || "",
+            userName: payload.userName || payload.user || "",
+            avatarUrl: payload.avatarUrl || "",
+            platform: payload.platform || payload.userType || "twitch",
+            userType: payload.userType || payload.platform || "twitch",
+            wager: parseWholeNumber(payload.wager, 0),
+            pointsName: payload.pointsName || "points",
+            isWin: isWin,
+            isJackpot: isJackpot === true,
+            resultType: resultType,
+            winningLines: lineCount,
+            winMultiplier: multiplier,
+            payout: payout,
+            topRarity: topRarity,
+            resultJson: JSON.stringify(
+              winningLines.map((l) => ({
+                type: l.type,
+                rarity: l.rarity,
+                cells: l.cells,
+              })),
+            ),
+          });
+        } catch (e) {
+          console.warn("[SlotMachine] executeCodeTrigger end failed:", e);
+        }
+      }
+      // =============================================
+      function resetResultDisplay() {
+        gsap.killTweensOf([resultRegion, resultChip]);
+        gsap.set(resultRegion, { opacity: 1, y: 0 });
+        gsap.set(resultChip, { opacity: 0, y: 0, scale: 1 });
+        resultChipLabel.textContent = overlayText.resultDefaultLabel;
+        resultChipLabel.style.display = overlayText.resultDefaultLabel
+          ? ""
+          : "none";
+        resultChipLabel.style.color = "";
+        resultChipAmount.textContent = overlayText.empty;
+        resultChipAmount.style.color = "";
+        resultChipMult.textContent = "";
+        resultChipMult.style.display = "none";
+        resultIdle.textContent = overlayText.empty;
+        resultIdle.style.opacity = "1";
+      }
+      // =============================================
+      function setHeaderPromptState() {
+        idlePromptVisible = true;
+        gsap.killTweensOf([infoBarPrompt, infoBarContent]);
+        gsap.set(infoBarPrompt, { opacity: 1, y: 0 });
+        gsap.set(infoBarContent, { opacity: 0, y: 0 });
+      }
+      // =============================================
+      function setHeaderContentState() {
+        idlePromptVisible = false;
+        gsap.killTweensOf([infoBarPrompt, infoBarContent]);
+        gsap.set(infoBarPrompt, { opacity: 0, y: 0 });
+        gsap.set(infoBarContent, { opacity: 1, y: 0 });
+      }
+      // =============================================
+      function setReadyDisplay(animate = false) {
+        hideFooter();
+        setIdlePromptText(overlayText.idlePrompt);
+        setPlayerChip({
+          user: overlayText.empty,
+          profileImageUrl: PLAYER_PLACEHOLDER,
+        });
+        valueChipAmount.textContent = overlayText.empty;
+        valueChipAmount.style.color = "";
+        resetResultDisplay();
+
+        if (animate && !idlePromptVisible) {
+          return animateHeaderSwap(
+            [infoBarContent],
+            () => {
+              idlePromptVisible = true;
+            },
+            [infoBarPrompt],
+          );
+        }
+
+        setHeaderPromptState();
+        queueInfoBarTextFit();
+        return Promise.resolve();
+      }
+      // =============================================
+      function setPlayerChip(data) {
+        const name = data?.user || data?.userName || "";
+        const avatar =
+          data?.avatarUrl || data?.profileImageUrl || PLAYER_PLACEHOLDER;
+        playerChipName.textContent = name || "";
+        playerAvatarImg.src = avatar;
+        queueInfoBarTextFit();
+      }
+      // =============================================
+      async function transitionPlayerChip(data, wager) {
+        const updateHeader = () => {
+          setPlayerChip(data);
+          if (wager != null) {
+            valueChipAmount.textContent = fmt(wager);
+            valueChipAmount.style.color = "";
+          }
+          resetResultDisplay();
+        };
+
+        if (idlePromptVisible) {
+          return animateHeaderSwap(
+            [infoBarPrompt],
+            () => {
+              idlePromptVisible = false;
+              updateHeader();
+            },
+            [infoBarContent],
+          );
+        }
+
+        return animateHeaderSwap([playerChip, valueChip], updateHeader);
+      }
+      // =============================================
+      function preloadImage(url, timeoutMs = 3000) {
+        if (!url) return Promise.resolve();
+        return new Promise((resolve) => {
+          let resolved = false;
+          const finish = () => {
+            if (resolved) return;
+            resolved = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(finish, timeoutMs);
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = img.onerror = finish;
+          img.src = url;
+        });
+      }
+      // =============================================
+      function preloadImages(urls) {
+        if (!urls.length) return Promise.resolve();
+        return Promise.all(urls.map(preloadImage));
+      }
+      // =============================================
+      async function applySettings(raw) {
+        try {
+          settingsLoaded = false;
+          const cfg = typeof raw === "string" ? JSON.parse(raw) : raw;
+
+          const newCols = Math.max(3, Math.min(8, parseInt(cfg.gridCols) || 4));
+          const newRows = Math.max(1, Math.min(5, parseInt(cfg.gridRows) || 3));
+          const gridChanged = newCols !== COLS || newRows !== ROWS;
+          COLS = newCols;
+          ROWS = newRows;
+
+          easyModeEnabled =
+            cfg.easyModeEnabled === true || cfg.easyModeEnabled === "True";
+          easyModeStrength = Math.max(
+            10,
+            Math.min(100, parseInt(cfg.easyModeStrength) || 50),
+          );
+
+          const rawSpeed = parseInt(cfg.gameSpeed ?? cfg.animSpeed) || 100;
+          animSpeedFactor = Math.max(0.5, Math.min(2.0, rawSpeed / 100));
+          sequentialColumns =
+            cfg.sequentialColumns !== false &&
+            cfg.sequentialColumns !== "False";
+          autoHideWhenIdle =
+            cfg.autoHideWhenIdle === true || cfg.autoHideWhenIdle === "True";
+          soundsEnabled =
+            cfg.enableSounds !== false && cfg.enableSounds !== "False";
+
+          applyVisuals(cfg);
+          applyTextSettings(cfg);
+          if (soundsEnabled) preloadSounds();
+          else stopAllSounds();
+
+          let emoteList =
+            typeof cfg.selectedEmotes === "string"
+              ? JSON.parse(cfg.selectedEmotes)
+              : cfg.selectedEmotes;
+          emoteList = normalizeEmoteList(emoteList);
+
+          let emotesChanged = false;
+          const newSignature = getEmoteListSignature(emoteList);
+          const oldSignature = getEmoteListSignature(emotes);
+          const newUrls = emoteList.map((e) => e.imageUrl).join(",");
+          const oldUrls = emotes.map((e) => e.imageUrl).join(",");
+
+          if (newSignature !== oldSignature) {
+            emotes = emoteList;
+            if (newUrls !== oldUrls && emotes.length > 0) {
+              await preloadImages(emotes.map((e) => e.imageUrl));
+            }
+            emotesChanged = true;
+          }
+          settingsLoaded = emotes.length > 0;
+
+          if (gridChanged || emotesChanged) rebuildGrid();
+
+          await syncOverlayVisibility();
+
+          return settingsLoaded;
+        } catch (e) {}
+        return false;
+      }
+      // =============================================
+      async function fetchSettingsWithRetry() {
+        for (let attempt = 0; attempt < SETTINGS_MAX_RETRY; attempt++) {
+          try {
+            const res = await sb.getGlobal(SETTINGS_VAR);
+            if (!res || res.status === "error")
+              return isConnected ? "missing" : "disconnected";
+            if (res.variable?.value) {
+              const ok = await applySettings(res.variable.value);
+              return ok ? "ready" : "missing";
+            }
+            return "missing";
+          } catch (e) {}
+          if (attempt < SETTINGS_MAX_RETRY - 1) {
+            await new Promise((r) => setTimeout(r, SETTINGS_RETRY_MS));
+            if (!isConnected) return "disconnected";
+          }
+        }
+        return isConnected ? "missing" : "disconnected";
+      }
+      // =============================================
+      function initWidget() {
+        if (widgetInit) return;
+        widgetInit = true;
+        resetHandle();
+        if (reelGrid.length === 0) rebuildGrid();
+        syncOverlayVisibility();
+      }
+      // =============================================
+      const sb = new StreamerbotClient({
+        host: address,
+        port,
+        password,
+        //logLevel: 'verbose',
+        onConnect: async () => {
+          isConnected = true;
+          connectedOnce = true;
+
+          setStatus("connected");
+          hideFooter();
+
+          try {
+            await sb.doAction(HANDLER_ACTION_ID, { overlayInit: true });
+          } catch {}
+
+          const state = await fetchSettingsWithRetry();
+          if (state === "ready") {
+            setStatus("connected");
+            setReadyDisplay();
+            await requestQueuedSpinResume();
+          } else if (state === "missing") {
+            setStatus("warning");
+            setFooter("warning", setupFooterText());
+          } else {
+            setStatus("disconnected");
+            setFooter("disconnected", disconnectedFooterText());
+          }
+
+          initWidget();
+        },
+
+        onDisconnect: () => {
+          isConnected = false;
+          connectedOnce = false;
+          stopAllSounds();
+          setStatus("disconnected");
+          setFooter("disconnected", disconnectedFooterText());
+        },
+
+        onError: () => {
+          if (!connectedOnce) {
+            stopAllSounds();
+            setStatus("disconnected");
+            setFooter("disconnected", disconnectedFooterText());
+          }
+        },
+      });
+
+      initWidget();
+      setFooter("disconnected", disconnectedFooterText());
+      // =============================================
+      (function initViewportScaling() {
+        applyViewportScale = () => {
+          const vw = window.innerWidth || document.documentElement.clientWidth;
+          const vh =
+            window.innerHeight || document.documentElement.clientHeight;
+          const width = container.offsetWidth;
+          const height = container.offsetHeight;
+          if (!vw || !vh || !width || !height) return;
+          const availableWidth = Math.max(1, vw - VIEWPORT_PADDING * 2);
+          const availableHeight = Math.max(1, vh - VIEWPORT_PADDING * 2);
+          const scale = Math.min(
+            availableWidth / width,
+            availableHeight / height,
+          );
+          container.style.transform = `scale(${scale})`;
+        };
+
+        queueViewportScale();
+        queueInfoBarTextFit();
+
+        if (typeof ResizeObserver !== "undefined") {
+          const resizeObserver = new ResizeObserver(() => queueViewportScale());
+          resizeObserver.observe(document.documentElement);
+          resizeObserver.observe(container);
+          resizeObserver.observe(machineShell);
+          resizeObserver.observe(slotMachine);
+          resizeObserver.observe(statusFooter);
+          const infoBarObserver = new ResizeObserver(() =>
+            queueInfoBarTextFit(),
+          );
+          infoBarObserver.observe(slotMachine);
+          infoBarObserver.observe(playerChip);
+          infoBarObserver.observe(valueChip);
+          infoBarObserver.observe(resultChip);
+          infoBarObserver.observe(resultIdle);
+        } else {
+          window.addEventListener("resize", queueViewportScale);
+          window.addEventListener("resize", queueInfoBarTextFit);
+        }
+
+        window.addEventListener("load", queueViewportScale);
+        window.addEventListener("load", queueInfoBarTextFit);
+        if (document.fonts?.ready) {
+          document.fonts.ready
+            .then(() => {
+              queueViewportScale();
+              queueInfoBarTextFit();
+            })
+            .catch(() => {});
+        }
+      })();
+      // =============================================
+      sb.on("General.Custom", async (msg) => {
+        let data = msg?.data;
+        if (
+          data &&
+          typeof data === "object" &&
+          data.data &&
+          typeof data.data === "object" &&
+          data.data.extensionName
+        ) {
+          data = data.data;
+        }
+
+        if (!data) {
+          return;
+        }
+
+        if (data.extensionName !== "SLOT MACHINE") {
+          return;
+        }
+
+        if (data.action === "fade_in") {
+          await animateOverlayVisibility(true);
+          return;
+        }
+
+        if (data.action === "fade_out") {
+          await animateOverlayVisibility(false);
+          return;
+        }
+
+        if (data.action === "overlay_probe") {
+          try {
+            await sb.doAction(HANDLER_ACTION_ID, {
+              method: "OverlayProbeAck",
+              requestId: data.requestId || "",
+            });
+          } catch (e) {}
+          return;
+        }
+
+        if (data.action === "spin") {
+          const spinData = normalizeSpinPayload(data);
+          setQueueBadge(0);
+
+          if (isPreparingSpin || isSpinning) {
+            pendingSpins.push(spinData);
+            return;
+          }
+          handleIncomingSpin(spinData);
+        }
+      });
+      // =============================================
+      async function handleIncomingSpin(data) {
+        if (isPreparingSpin || isSpinning) {
+          pendingSpins.push(normalizeSpinPayload(data));
+          return;
+        }
+        isPreparingSpin = true;
+
+        try {
+          await animateOverlayVisibility(true);
+          await preloadImage(data.avatarUrl);
+          await transitionPlayerChip(
+            { user: data.user || data.userName, avatarUrl: data.avatarUrl },
+            parseWholeNumber(data.wager, 0),
+          );
+        } catch (e) {
+        } finally {
+          isPreparingSpin = false;
+        }
+
+        if (!settingsLoaded || emotes.length < 1) {
+          isSpinning = false;
+          syncOverlayVisibility();
+          return;
+        }
+        spin(data);
+      }
+      // =============================================
+      async function flushPendingSettings() {
+        if (pendingSettingsRaw == null) return;
+        if (isSpinning || isPreparingSpin) return;
+        const raw = pendingSettingsRaw;
+        pendingSettingsRaw = null;
+        const ok = await applySettings(raw);
+        if (ok) {
+          setStatus("connected");
+          setReadyDisplay();
+          await requestQueuedSpinResume();
+        } else {
+          setStatus("warning");
+          setFooter("warning", setupFooterText());
+        }
+      }
+      // =============================================
+      sb.on("Misc.GlobalVariableUpdated", async (msg) => {
+        const name = msg?.data?.name;
+        if (name !== SETTINGS_VAR) return;
+        const newVal =
+          typeof msg.data.newValue === "string"
+            ? msg.data.newValue
+            : JSON.stringify(msg.data.newValue);
+        if (isSpinning || isPreparingSpin) {
+          pendingSettingsRaw = newVal;
+          return;
+        }
+        const ok = await applySettings(newVal);
+        if (ok) {
+          setStatus("connected");
+          setReadyDisplay();
+          await requestQueuedSpinResume();
+        } else {
+          setStatus("warning");
+          setFooter("warning", setupFooterText());
+        }
+      });
+      // =============================================
+    </script>
+  </body>
+</html>

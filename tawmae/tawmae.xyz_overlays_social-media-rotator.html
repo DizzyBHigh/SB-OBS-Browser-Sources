@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tawmae - SOCIAL MEDIA ROTATOR - v.1.0.2</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins&family=Inter&family=Roboto&family=Open+Sans&family=Oswald&family=Nunito&family=Merriweather&family=Playfair+Display&family=Barlow&family=Bebas+Neue&family=Plus+Jakarta+Sans&family=Comfortaa&family=Urbanist&family=Montserrat&family=Rubik&family=Quicksand&family=Manrope&family=Anton&family=Prompt&family=Teko&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@streamerbot/client/dist/streamerbot-client.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/iconify-icon@1/dist/iconify-icon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --zoom: 2;
+        --motion-x: 0px;
+        --motion-y: 0px;
+        --motion-scale: 1;
+        --motion-opacity: 1;
+        --card-width: 440px;
+        --card-radius: 24px;
+        --card-border-width: 1px;
+        --card-background: rgba(255, 255, 255, 0.1);
+        --card-border: rgba(255, 255, 255, 0.24);
+        --icon-shell-size: 72px;
+        --icon-size: 40px;
+        --icon-background: rgba(255, 255, 255, 0.12);
+        --content-justify: flex-start;
+        --content-text-align: left;
+        --title-text-align: left;
+        --font-color: #ffffff;
+        --title-font-size: 14px;
+        --font-size: 38px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+        font-family: "Poppins", sans-serif;
+        color: var(--font-color);
+      }
+
+      .overlay-root {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        pointer-events: none;
+      }
+
+      .card {
+        position: relative;
+        width: min(var(--card-width), calc(100vw - 40px));
+        padding: 9px 22px;
+        border-radius: var(--card-radius);
+        border: var(--card-border-width) solid var(--card-border);
+        background: var(--card-background);
+        box-shadow: 0 16px 38px rgba(0, 0, 0, 0.22);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        overflow: hidden;
+        transform: translate3d(var(--motion-x), var(--motion-y), 0)
+          scale(var(--zoom)) scale(var(--motion-scale));
+        transform-origin: center center;
+        opacity: var(--motion-opacity);
+      }
+
+      .card.no-background {
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+
+      .card.no-border {
+        border-color: transparent;
+      }
+
+      .card.no-radius {
+        border-radius: 0;
+      }
+
+      .card.clean-shell {
+        box-shadow: none;
+      }
+
+      .slide-stage {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        display: block;
+      }
+
+      .slide-main {
+        display: flex;
+        align-items: center;
+        justify-content: var(--content-justify);
+        gap: 18px;
+        width: 100%;
+        min-width: 0;
+      }
+
+      .card.icon-right .slide-main {
+        flex-direction: row-reverse;
+      }
+
+      .slide-copy {
+        min-width: 0;
+        flex: 0 1 auto;
+        max-width: calc(100% - var(--icon-shell-size) - 18px);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+      }
+
+      .card.no-icon-background .slide-copy {
+        max-width: calc(100% - var(--icon-size) - 18px);
+      }
+
+      .card.title-below .slide-copy {
+        flex-direction: column-reverse;
+      }
+
+      .card.hide-title .slide-copy {
+        gap: 0;
+      }
+
+      .slide-title {
+        font-size: var(--title-font-size);
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.08em;
+        opacity: 0.72;
+        text-align: var(--title-text-align);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .slide-title:empty,
+      .card.hide-title .slide-title {
+        display: none;
+      }
+
+      .slide[aria-hidden="true"] {
+        display: none;
+      }
+
+      .slide-shell {
+        flex: 0 0 auto;
+        width: var(--icon-shell-size);
+        height: var(--icon-shell-size);
+        display: grid;
+        place-items: center;
+        border-radius: 20px;
+        background: var(--icon-background);
+        overflow: hidden;
+      }
+
+      .card.no-background .slide-shell {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .card.no-icon-background .slide-shell {
+        width: auto;
+        height: auto;
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .slide-shell iconify-icon {
+        font-size: var(--icon-size);
+        color: var(--font-color);
+      }
+
+      .slide-image {
+        display: none;
+        width: var(--icon-size);
+        height: var(--icon-size);
+        object-fit: contain;
+        vertical-align: middle;
+      }
+
+      .slide-text {
+        min-width: 0;
+        line-height: 1.08;
+        padding-bottom: 0.08em;
+        font-size: var(--font-size);
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: var(--content-text-align);
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+      }
+
+      .status-footer {
+        display: none;
+        margin-top: 12px;
+        padding: 7px 10px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+        white-space: normal;
+      }
+
+      .status-footer.danger {
+        display: block;
+        background: rgba(255, 144, 161, 0.28);
+        border-color: rgba(255, 170, 184, 0.34);
+        color: #ffffff;
+      }
+
+      .status-footer.warn {
+        display: block;
+        background: rgba(255, 212, 140, 0.45);
+        border-color: rgba(255, 224, 173, 0.42);
+        color: #241600;
+      }
+
+      @media (max-width: 640px) {
+        .card {
+          padding: 8px 18px;
+        }
+
+        .slide-main {
+          gap: 14px;
+        }
+
+        .slide-shell {
+          width: 62px;
+          height: 62px;
+          border-radius: 18px;
+        }
+
+        .slide-shell iconify-icon {
+          font-size: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="overlay-root">
+      <div class="card" id="card">
+        <div class="slide-stage">
+          <div class="slide" id="slideA">
+            <div class="slide-main">
+              <div class="slide-shell">
+                <iconify-icon
+                  class="slide-icon"
+                  icon="mdi:link-variant"
+                ></iconify-icon>
+                <img class="slide-image" alt="" />
+              </div>
+              <div class="slide-copy">
+                <div class="slide-title"></div>
+                <div class="slide-text">tawmae</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slide" id="slideB" aria-hidden="true">
+            <div class="slide-main">
+              <div class="slide-shell">
+                <iconify-icon
+                  class="slide-icon"
+                  icon="mdi:link-variant"
+                ></iconify-icon>
+                <img class="slide-image" alt="" />
+              </div>
+              <div class="slide-copy">
+                <div class="slide-title"></div>
+                <div class="slide-text">tawmae</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="status-footer" id="statusFooter"></div>
+      </div>
+    </div>
+
+    <script>
+      const SETTINGS_GLOBAL_NAME = "tawmae_Settings_SOCIAL MEDIA ROTATOR";
+      const refs = {
+        card: document.getElementById("card"),
+        stage: document.querySelector(".slide-stage"),
+        slideA: document.getElementById("slideA"),
+        slideB: document.getElementById("slideB"),
+        statusFooter: document.getElementById("statusFooter"),
+      };
+
+      const fonts = new Set([
+        "Poppins",
+        "Inter",
+        "Roboto",
+        "Open Sans",
+        "Oswald",
+        "Nunito",
+        "Merriweather",
+        "Playfair Display",
+        "Barlow",
+        "Bebas Neue",
+        "Plus Jakarta Sans",
+        "Comfortaa",
+        "Urbanist",
+        "Montserrat",
+        "Rubik",
+        "Quicksand",
+        "Manrope",
+        "Anton",
+        "Prompt",
+        "Teko",
+      ]);
+
+      const justifyMap = {
+        Left: "flex-start",
+        Center: "center",
+        Right: "flex-end",
+      };
+
+      const textAlignMap = {
+        Left: "left",
+        Center: "center",
+        Right: "right",
+      };
+
+      const state = {
+        cfg: null,
+        items: [],
+        currentIndex: 0,
+        activeSlide: refs.slideA,
+        inactiveSlide: refs.slideB,
+        rotationTimer: null,
+        hideTimer: null,
+        activeAnimation: null,
+        disconnected: true,
+        settingsMissing: false,
+        rotationsSinceShow: 0,
+        isHidden: false,
+      };
+
+      const asNumber = (value, fallback) => {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : fallback;
+      };
+
+      const asBool = (value, fallback) => {
+        if (value === undefined || value === null) return fallback;
+        if (typeof value === "boolean") return value;
+        return String(value).toLowerCase() === "true";
+      };
+
+      const asText = (value, fallback) => {
+        if (value === undefined || value === null) return fallback;
+        const text = String(value);
+        return text.length ? text : fallback;
+      };
+
+      const isUrl = (value) => /^https?:\/\//i.test(String(value || ""));
+
+      function safeParse(value) {
+        if (typeof value !== "string") return value;
+        try {
+          return JSON.parse(value);
+        } catch (e) {
+          return value;
+        }
+      }
+
+      function normalizeConfigValue(value) {
+        return safeParse(value);
+      }
+
+      function hexToRgb(hex) {
+        const cleaned = String(hex || "")
+          .trim()
+          .replace(/^#/, "");
+        if (cleaned.length === 3) {
+          return {
+            r: parseInt(cleaned[0] + cleaned[0], 16),
+            g: parseInt(cleaned[1] + cleaned[1], 16),
+            b: parseInt(cleaned[2] + cleaned[2], 16),
+          };
+        }
+        if (cleaned.length === 6) {
+          return {
+            r: parseInt(cleaned.slice(0, 2), 16),
+            g: parseInt(cleaned.slice(2, 4), 16),
+            b: parseInt(cleaned.slice(4, 6), 16),
+          };
+        }
+        return null;
+      }
+
+      function rgba(hex, alpha) {
+        const rgb = hexToRgb(hex);
+        if (!rgb || [rgb.r, rgb.g, rgb.b].some(Number.isNaN))
+          return `rgba(255,255,255,${alpha})`;
+        return `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha})`;
+      }
+
+      function rgbToHex(rgb) {
+        if (!rgb) return "#ffffff";
+        const toHex = (value) =>
+          Math.max(0, Math.min(255, Math.round(value)))
+            .toString(16)
+            .padStart(2, "0");
+        return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+      }
+
+      function blendHex(baseHex, tintHex, amount) {
+        const base = hexToRgb(baseHex);
+        const tint = hexToRgb(tintHex);
+
+        if (!base && !tint) return "#ffffff";
+        if (!tint) return baseHex;
+        if (!base) return tintHex;
+
+        return rgbToHex({
+          r: base.r + (tint.r - base.r) * amount,
+          g: base.g + (tint.g - base.g) * amount,
+          b: base.b + (tint.b - base.b) * amount,
+        });
+      }
+
+      function normalizeLink(item) {
+        let text = "";
+        let title = "";
+        let icon = "";
+        let color = "";
+        let colorEnabled = false;
+
+        if (item && typeof item === "object") {
+          text = item.text ?? item.value ?? item.name ?? item.handle ?? "";
+          title = item.text2 ?? item.title ?? item.label ?? "";
+          icon = item.icon ?? item.image ?? item.url ?? "";
+          color = item.color ?? item.tint ?? "";
+          colorEnabled = item.colorEnabled ?? item.useColor ?? false;
+        } else if (typeof item === "string") {
+          text = item;
+        }
+
+        text = String(text || "").trim();
+        title = String(title || "").trim();
+        icon = String(icon || "").trim();
+        color = String(color || "").trim();
+        colorEnabled = asBool(colorEnabled, false);
+
+        if (!text && !icon) return null;
+
+        return {
+          text: text || "social",
+          title,
+          icon: icon || "mdi:link-variant",
+          color,
+          colorEnabled,
+        };
+      }
+
+      function normalizeLinks(cfg) {
+        const hasLinks = Object.prototype.hasOwnProperty.call(
+          cfg || {},
+          "socialLinks",
+        );
+        let raw = hasLinks ? normalizeConfigValue(cfg.socialLinks) : null;
+
+        if (typeof raw === "string") raw = safeParse(raw);
+
+        let items = Array.isArray(raw)
+          ? raw.map(normalizeLink).filter(Boolean)
+          : [];
+
+        if (
+          !items.length &&
+          (cfg?.pairText || cfg?.pairText2 || cfg?.pairIcon)
+        ) {
+          const item = normalizeLink({
+            text: cfg.pairText,
+            text2: cfg.pairText2,
+            icon: cfg.pairIcon,
+            color: cfg.pairColor,
+            colorEnabled: cfg.pairColorEnabled ?? cfg.colorEnabled,
+          });
+          if (item) items = [item];
+        }
+
+        return items;
+      }
+
+      function getOffset(direction, distance) {
+        if (direction === "Right") return { x: distance, y: 0 };
+        if (direction === "Up") return { x: 0, y: -distance };
+        if (direction === "Down") return { x: 0, y: distance };
+        return { x: -distance, y: 0 };
+      }
+
+      function parseConfig(raw) {
+        const fontValue = asText(raw?.font_Family, "Poppins");
+        const contentAlignment = asText(raw?.content_alignment, "Left");
+
+        return {
+          links: normalizeLinks(raw),
+          showBackground: asBool(raw?.show_background, true),
+          showBorder: asBool(raw?.show_border, true),
+          showIconBackground: asBool(raw?.show_icon_background, true),
+          roundedCorners: asBool(raw?.rounded_corners, true),
+          borderColor: asText(raw?.border_color, "#ffffff"),
+          borderWidth: Math.max(0, asNumber(raw?.border_width, 1)),
+          iconBackgroundColor: asText(raw?.icon_background_color, "#ffffff"),
+          iconBackgroundSize: Math.max(
+            32,
+            asNumber(raw?.icon_background_size, 72),
+          ),
+          iconSize: Math.max(16, asNumber(raw?.icon_size, 40)),
+          width: Math.max(220, asNumber(raw?.element_width, 440)),
+          zoom: Math.max(0.5, asNumber(raw?.zoomLevel, 2)),
+          backgroundColor: asText(raw?.background_color, "#ffffff"),
+          backgroundOpacity: Math.max(
+            0,
+            Math.min(100, asNumber(raw?.background_opacity, 14)),
+          ),
+          contentAlignment,
+          iconPosition: asText(raw?.icon_position, "Left"),
+          rotationDuration: Math.max(
+            1000,
+            asNumber(raw?.rotation_duration_milliseconds, 5000),
+          ),
+          animationType: asText(raw?.animation_type, "Slide"),
+          animationDirection: asText(raw?.animation_direction, "Left"),
+          animateEntireElement: asBool(raw?.animate_entire_element, false),
+          fontFamily: fontValue,
+          fontColor: asText(raw?.font_color, "#ffffff"),
+          showTitle: asBool(raw?.show_title, true),
+          titleFontSize: Math.max(10, asNumber(raw?.title_font_size, 14)),
+          titlePosition: asText(raw?.title_position, "Above"),
+          titleAlignment: asText(raw?.title_alignment, "Left"),
+          fontSize: Math.max(16, asNumber(raw?.font_size, 38)),
+          autoShowAndHide: asBool(raw?.auto_show_and_hide, false),
+          hideForSeconds: Math.max(1, asNumber(raw?.hide_for_seconds, 300)),
+          rotationCyclesBeforeHiding: Math.max(
+            1,
+            asNumber(raw?.rotation_cycles_before_hiding, 1),
+          ),
+        };
+      }
+
+      function itemKey(item) {
+        return `${item?.text || ""}|${item?.title || ""}|${item?.icon || ""}`;
+      }
+
+      function applyStyles(cfg) {
+        if (fonts.has(cfg.fontFamily)) {
+          const link = document.getElementById("dynamic-font");
+          const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(cfg.fontFamily)}&display=swap`;
+          if (link) {
+            link.href = href;
+          } else {
+            const el = document.createElement("link");
+            el.id = "dynamic-font";
+            el.rel = "stylesheet";
+            el.href = href;
+            document.head.appendChild(el);
+          }
+        }
+        document.body.style.fontFamily = `'${cfg.fontFamily}', sans-serif`;
+        document.documentElement.style.setProperty("--zoom", String(cfg.zoom));
+        document.documentElement.style.setProperty("--motion-x", "0px");
+        document.documentElement.style.setProperty("--motion-y", "0px");
+        document.documentElement.style.setProperty("--motion-scale", "1");
+        document.documentElement.style.setProperty("--motion-opacity", "1");
+        document.documentElement.style.setProperty(
+          "--card-width",
+          `${cfg.width}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--card-border-width",
+          `${cfg.borderWidth}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--icon-shell-size",
+          `${cfg.iconBackgroundSize}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--icon-size",
+          `${cfg.iconSize}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--content-justify",
+          justifyMap[cfg.contentAlignment] || "flex-start",
+        );
+        document.documentElement.style.setProperty(
+          "--content-text-align",
+          textAlignMap[cfg.contentAlignment] || "left",
+        );
+        document.documentElement.style.setProperty(
+          "--title-text-align",
+          textAlignMap[cfg.titleAlignment] || "left",
+        );
+        document.documentElement.style.setProperty(
+          "--font-color",
+          cfg.fontColor,
+        );
+        document.documentElement.style.setProperty(
+          "--title-font-size",
+          `${cfg.titleFontSize}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--font-size",
+          `${cfg.fontSize}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--card-background",
+          rgba(cfg.backgroundColor, cfg.backgroundOpacity / 100),
+        );
+        document.documentElement.style.setProperty(
+          "--card-border",
+          rgba(cfg.borderColor, 0.34),
+        );
+        document.documentElement.style.setProperty(
+          "--icon-background",
+          rgba(cfg.iconBackgroundColor, 0.18),
+        );
+        refs.card.classList.toggle("no-background", !cfg.showBackground);
+        refs.card.classList.toggle(
+          "no-border",
+          !cfg.showBorder || cfg.borderWidth <= 0,
+        );
+        refs.card.classList.toggle(
+          "no-icon-background",
+          !cfg.showIconBackground,
+        );
+        refs.card.classList.toggle("icon-right", cfg.iconPosition === "Right");
+        refs.card.classList.toggle(
+          "title-below",
+          cfg.titlePosition === "Below",
+        );
+        refs.card.classList.toggle("hide-title", !cfg.showTitle);
+        refs.card.classList.toggle("no-radius", !cfg.roundedCorners);
+        refs.card.classList.toggle(
+          "clean-shell",
+          !cfg.showBackground && (!cfg.showBorder || cfg.borderWidth <= 0),
+        );
+      }
+
+      function syncStageHeight(...slides) {
+        const targets = slides.length ? slides : [state.activeSlide];
+        const height = Math.max(
+          ...targets.map((slide) => {
+            if (!slide || getComputedStyle(slide).display === "none") return 0;
+            const main = slide.querySelector(".slide-main");
+            if (!main) return 0;
+            return Math.ceil(main.offsetHeight || main.scrollHeight || 0);
+          }),
+          0,
+        );
+        refs.stage.style.height = height > 0 ? `${height}px` : "";
+      }
+
+      function getToneForItem(item) {
+        if (!state.cfg) return null;
+
+        if (!item?.colorEnabled || !hexToRgb(item.color)) {
+          return {
+            background: rgba(
+              state.cfg.backgroundColor,
+              state.cfg.backgroundOpacity / 100,
+            ),
+            border: rgba(state.cfg.borderColor, 0.34),
+            iconBackground: rgba(state.cfg.iconBackgroundColor, 0.18),
+          };
+        }
+
+        return {
+          background: rgba(
+            blendHex(state.cfg.backgroundColor, item.color, 0.58),
+            state.cfg.backgroundOpacity / 100,
+          ),
+          border: rgba(blendHex(state.cfg.borderColor, item.color, 0.72), 0.46),
+          iconBackground: rgba(
+            blendHex(state.cfg.iconBackgroundColor, item.color, 0.64),
+            0.24,
+          ),
+        };
+      }
+
+      function applyItemTone(item, immediate = false) {
+        const tone = getToneForItem(item);
+        if (!tone) return;
+
+        if (immediate) {
+          gsap.killTweensOf(document.documentElement);
+          document.documentElement.style.setProperty(
+            "--card-background",
+            tone.background,
+          );
+          document.documentElement.style.setProperty(
+            "--card-border",
+            tone.border,
+          );
+          document.documentElement.style.setProperty(
+            "--icon-background",
+            tone.iconBackground,
+          );
+          return;
+        }
+
+        gsap.to(document.documentElement, {
+          "--card-background": tone.background,
+          "--card-border": tone.border,
+          "--icon-background": tone.iconBackground,
+          duration: 0.42,
+          ease: "power2.out",
+          overwrite: true,
+        });
+      }
+
+      function setSlideContent(slide, item) {
+        const title = slide.querySelector(".slide-title");
+        const icon = slide.querySelector(".slide-icon");
+        const image = slide.querySelector(".slide-image");
+        const text = slide.querySelector(".slide-text");
+
+        title.textContent = String(item?.title || "");
+        text.textContent = String(item?.text || "");
+        image.style.display = "none";
+        icon.style.display = "none";
+        image.onerror = null;
+
+        if (isUrl(item?.icon)) {
+          image.src = item.icon;
+          image.alt = text.textContent;
+          image.style.display = "block";
+          image.onerror = () => {
+            image.style.display = "none";
+            icon.setAttribute("icon", "mdi:link-variant");
+            icon.style.display = "block";
+          };
+          return;
+        }
+
+        icon.setAttribute("icon", item?.icon || "mdi:link-variant");
+        icon.style.display = "block";
+      }
+
+      function swapSlides() {
+        const current = state.activeSlide;
+        state.activeSlide = state.inactiveSlide;
+        state.inactiveSlide = current;
+      }
+
+      function renderIndicators() {
+        if (state.disconnected) {
+          refs.statusFooter.className = "status-footer danger";
+          refs.statusFooter.textContent = "No connection to WebSocket server";
+          return;
+        }
+
+        if (state.settingsMissing) {
+          refs.statusFooter.className = "status-footer warn";
+          refs.statusFooter.textContent =
+            "Please run the SettingsUI and save your settings";
+          return;
+        }
+
+        refs.statusFooter.className = "status-footer";
+        refs.statusFooter.textContent = "";
+      }
+
+      function setDisconnected(value) {
+        state.disconnected = value;
+        renderIndicators();
+      }
+
+      function setSettingsMissing(value) {
+        state.settingsMissing = value;
+        renderIndicators();
+      }
+
+      function clearRotation() {
+        if (state.rotationTimer) clearTimeout(state.rotationTimer);
+        if (state.hideTimer) clearTimeout(state.hideTimer);
+        if (state.activeAnimation) state.activeAnimation.kill();
+        state.rotationTimer = null;
+        state.hideTimer = null;
+        state.activeAnimation = null;
+      }
+
+      function hideCard() {
+        state.isHidden = true;
+        if (state.activeAnimation) state.activeAnimation.kill();
+        state.activeAnimation = gsap.to(refs.card, {
+          "--motion-opacity": 0,
+          "--motion-scale": 0.92,
+          duration: 0.42,
+          ease: "power2.in",
+          onComplete: () => {
+            refs.card.style.visibility = "hidden";
+            state.activeAnimation = null;
+          },
+        });
+        state.hideTimer = setTimeout(showCard, state.cfg.hideForSeconds * 1000);
+      }
+
+      function showCard() {
+        state.isHidden = false;
+        state.rotationsSinceShow = 0;
+        refs.card.style.visibility = "";
+        if (state.activeAnimation) state.activeAnimation.kill();
+        if (state.items.length) {
+          renderImmediate(0);
+        }
+        gsap.set(refs.card, {
+          "--motion-opacity": 0,
+          "--motion-scale": 0.92,
+        });
+        state.activeAnimation = gsap.to(refs.card, {
+          "--motion-opacity": 1,
+          "--motion-scale": 1,
+          duration: 0.52,
+          ease: "power3.out",
+          onComplete: () => {
+            state.activeAnimation = null;
+          },
+        });
+        scheduleRotation();
+      }
+
+      function renderImmediate(index) {
+        if (!state.items.length) return;
+        state.currentIndex = index;
+        setSlideContent(state.activeSlide, state.items[index]);
+        applyItemTone(state.items[index], true);
+        gsap.set(refs.card, {
+          "--motion-x": "0px",
+          "--motion-y": "0px",
+          "--motion-scale": 1,
+          "--motion-opacity": 1,
+        });
+        gsap.set(state.activeSlide, {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          scale: 1,
+          display: "block",
+        });
+        gsap.set(state.inactiveSlide, {
+          x: 0,
+          y: 0,
+          opacity: 0,
+          scale: 1,
+          display: "none",
+        });
+        syncStageHeight(state.activeSlide);
+      }
+
+      function animateTo(index) {
+        if (!state.items.length) return;
+
+        if (state.cfg.animateEntireElement) {
+          const nextItem = state.items[index];
+          const offset = getOffset(state.cfg.animationDirection, 56);
+          const type = state.cfg.animationType;
+          let outVars = { "--motion-opacity": 0 };
+          let inVars = { "--motion-opacity": 0 };
+
+          if (type === "Slide") {
+            outVars = {
+              "--motion-x": `${offset.x}px`,
+              "--motion-y": `${offset.y}px`,
+              "--motion-opacity": 0,
+            };
+            inVars = {
+              "--motion-x": `${-offset.x}px`,
+              "--motion-y": `${-offset.y}px`,
+              "--motion-scale": 1,
+              "--motion-opacity": 0,
+            };
+          } else if (type === "Scale") {
+            outVars = {
+              "--motion-scale": 1.08,
+              "--motion-opacity": 0,
+            };
+            inVars = {
+              "--motion-scale": 0.88,
+              "--motion-opacity": 0,
+            };
+          }
+
+          const timeline = gsap.timeline({
+            onComplete: () => {
+              gsap.set(refs.card, {
+                "--motion-x": "0px",
+                "--motion-y": "0px",
+                "--motion-scale": 1,
+                "--motion-opacity": 1,
+              });
+              state.currentIndex = index;
+              state.activeAnimation = null;
+            },
+          });
+
+          timeline.to(refs.card, {
+            ...outVars,
+            duration: 0.34,
+            ease: "power2.in",
+            onComplete: () => {
+              setSlideContent(state.activeSlide, nextItem);
+              applyItemTone(nextItem, true);
+              gsap.set(state.activeSlide, {
+                x: 0,
+                y: 0,
+                opacity: 1,
+                scale: 1,
+                display: "block",
+              });
+              gsap.set(state.inactiveSlide, {
+                x: 0,
+                y: 0,
+                opacity: 0,
+                scale: 1,
+                display: "none",
+              });
+              syncStageHeight(state.activeSlide);
+              gsap.set(refs.card, inVars);
+            },
+          });
+
+          timeline.to(refs.card, {
+            "--motion-x": "0px",
+            "--motion-y": "0px",
+            "--motion-scale": 1,
+            "--motion-opacity": 1,
+            duration: 0.44,
+            ease: "power3.out",
+          });
+
+          state.activeAnimation = timeline;
+          return;
+        }
+
+        const nextItem = state.items[index];
+        const outSlide = state.activeSlide;
+        const inSlide = state.inactiveSlide;
+        const offset = getOffset(state.cfg.animationDirection, 64);
+        const type = state.cfg.animationType;
+
+        setSlideContent(inSlide, nextItem);
+        applyItemTone(nextItem);
+        gsap.set(inSlide, { display: "block" });
+        syncStageHeight(outSlide, inSlide);
+
+        let fromVars = { opacity: 0 };
+        let toOutVars = { opacity: 0 };
+
+        if (type === "Slide") {
+          fromVars = { x: -offset.x, y: -offset.y, opacity: 0 };
+          toOutVars = { x: offset.x, y: offset.y, opacity: 0 };
+        } else if (type === "Scale") {
+          fromVars = { scale: 0.88, opacity: 0 };
+          toOutVars = { scale: 1.08, opacity: 0 };
+        }
+
+        gsap.set(inSlide, fromVars);
+
+        const timeline = gsap.timeline({
+          onComplete: () => {
+            gsap.set(outSlide, {
+              display: "none",
+              x: 0,
+              y: 0,
+              opacity: 0,
+              scale: 1,
+            });
+            gsap.set(inSlide, { x: 0, y: 0, opacity: 1, scale: 1 });
+            swapSlides();
+            state.currentIndex = index;
+            state.activeAnimation = null;
+            syncStageHeight(state.activeSlide);
+          },
+        });
+
+        timeline.to(outSlide, {
+          ...toOutVars,
+          duration: 0.42,
+          ease: "power2.in",
+        });
+
+        timeline.to(
+          inSlide,
+          {
+            x: 0,
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.52,
+            ease: "power3.out",
+          },
+          0.08,
+        );
+
+        state.activeAnimation = timeline;
+      }
+
+      function scheduleRotation() {
+        clearTimeout(state.rotationTimer);
+
+        if (state.isHidden) return;
+
+        const autoHide = state.cfg.autoShowAndHide && state.items.length > 0;
+        const hideAfter = autoHide
+          ? state.items.length * state.cfg.rotationCyclesBeforeHiding
+          : Infinity;
+
+        if (state.items.length <= 1 && !autoHide) return;
+
+        state.rotationTimer = setTimeout(() => {
+          state.rotationsSinceShow += 1;
+
+          if (autoHide && state.rotationsSinceShow >= hideAfter) {
+            hideCard();
+            return;
+          }
+
+          if (state.items.length > 1) {
+            animateTo((state.currentIndex + 1) % state.items.length);
+          }
+          scheduleRotation();
+        }, state.cfg.rotationDuration);
+      }
+
+      function showEmptyState() {
+        const empty = {
+          text: "UnknownUser",
+          title: "",
+          icon: "mdi:account-circle-outline",
+          color: "",
+          colorEnabled: false,
+        };
+        setSlideContent(state.activeSlide, empty);
+        applyItemTone(null, true);
+        gsap.set(refs.card, {
+          "--motion-x": "0px",
+          "--motion-y": "0px",
+          "--motion-scale": 1,
+          "--motion-opacity": 1,
+        });
+        gsap.set(state.activeSlide, {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          scale: 1,
+          display: "block",
+        });
+        gsap.set(state.inactiveSlide, {
+          x: 0,
+          y: 0,
+          opacity: 0,
+          scale: 1,
+          display: "none",
+        });
+        syncStageHeight(state.activeSlide);
+      }
+
+      function applyConfig(raw) {
+        if (!raw || typeof raw !== "object") return false;
+
+        const previous = state.items[state.currentIndex]
+          ? itemKey(state.items[state.currentIndex])
+          : null;
+
+        state.cfg = parseConfig(raw);
+        state.items = state.cfg.links;
+
+        applyStyles(state.cfg);
+        clearRotation();
+        state.isHidden = false;
+        state.rotationsSinceShow = 0;
+        refs.card.style.visibility = "";
+
+        if (!state.items.length) {
+          state.currentIndex = 0;
+          showEmptyState();
+          setSettingsMissing(true);
+          return true;
+        }
+
+        if (previous) {
+          const nextIndex = state.items.findIndex(
+            (item) => itemKey(item) === previous,
+          );
+          state.currentIndex = nextIndex >= 0 ? nextIndex : 0;
+        } else {
+          state.currentIndex = 0;
+        }
+
+        renderImmediate(state.currentIndex);
+        scheduleRotation();
+        setSettingsMissing(false);
+        return true;
+      }
+
+      function getConnParams() {
+        const params = new URLSearchParams(location.search);
+        let host = "127.0.0.1";
+        let port = 8080;
+        const password = params.get("password") || undefined;
+
+        for (const [key, value] of params.entries()) {
+          const normalized = key.toLowerCase();
+          if (normalized === "address") host = value;
+          if (normalized === "port") port = Number(value) || 8080;
+        }
+
+        return { host, port, password };
+      }
+
+      showEmptyState();
+      renderIndicators();
+
+      const { host, port, password } = getConnParams();
+
+      const client = new StreamerbotClient({
+        host,
+        port,
+        endpoint: "/",
+        password,
+        subscribe: { Misc: ["GlobalVariableUpdated"] },
+        onConnect: async () => {
+          setDisconnected(false);
+
+          try {
+            const response = await client.getGlobal(SETTINGS_GLOBAL_NAME);
+            const cfg = normalizeConfigValue(response?.variable?.value);
+
+            if (cfg && typeof cfg === "object") {
+              applyConfig(cfg);
+            } else {
+              showEmptyState();
+              setSettingsMissing(true);
+            }
+          } catch (e) {
+            showEmptyState();
+            setSettingsMissing(true);
+          }
+        },
+        onDisconnect: () => {
+          setDisconnected(true);
+        },
+        onError: () => {
+          setDisconnected(true);
+        },
+      });
+
+      client.on("Misc.GlobalVariableUpdated", (data) => {
+        if (data?.data?.name !== SETTINGS_GLOBAL_NAME) return;
+
+        const cfg = normalizeConfigValue(data?.data?.newValue);
+        if (!cfg || typeof cfg !== "object") {
+          showEmptyState();
+          setSettingsMissing(true);
+          return;
+        }
+
+        applyConfig(cfg);
+      });
+
+      window.addEventListener("beforeunload", clearRotation);
+    </script>
+  </body>
+</html>
